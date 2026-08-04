@@ -6,8 +6,10 @@
  *
  * @return array Array containing configuration values.
  */
+$apiKey = getenv('ALPHA_VANTAGE_API_KEY');
+
 return [
-    'API_KEY' => '', // Replace with your actual Alpha Vantage API key.
+    'API_KEY' => $apiKey !== false ? $apiKey : '',
 ];
 
 ?>
