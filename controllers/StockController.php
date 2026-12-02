@@ -102,13 +102,15 @@ class StockController {
             // Fetch stock data with the selected time frame using the StockModel.
             $stockData = $this->model->fetchStockData($symbol, $timeFrame);
 
-            // Prepare time series data for Chart.js.
+            // Use the exact filtered dates from the model so chart data and
+            // tooltip rows stay aligned for every timeframe.
             $dates = [];              // Array to hold dates for the chart.
             $formattedPrices = [];    // Array to hold formatted price values.
             $additionalStats = [];    // Array to hold additional statistics for each date.
 
             // Iterate over each data point in the time series.
-            foreach ($stockData['timeSeries'] as $date => $dataPoint) {
+            foreach ($stockData['dates'] as $date) {
+                $dataPoint = $stockData['timeSeries'][$date];
                 // Collect the date.
                 $dates[] = $date;
                 
@@ -127,7 +129,9 @@ class StockController {
                     'adjustedClose'   => isset($dataPoint['5. adjusted close']) ? floatval($dataPoint['5. adjusted close']) : null,
                     'dividendAmount'  => isset($dataPoint['7. dividend amount']) ? floatval($dataPoint['7. dividend amount']) : null,
                     'splitCoefficient'=> isset($dataPoint['8. split coefficient']) ? floatval($dataPoint['8. split coefficient']) : null,
-                    'volume'          => intval($dataPoint['6. volume']),
+                    'volume'          => isset($dataPoint['6. volume'])
+                        ? intval($dataPoint['6. volume'])
+                        : (isset($dataPoint['5. volume']) ? intval($dataPoint['5. volume']) : null),
                 ];
             }
 
@@ -137,6 +141,7 @@ class StockController {
                 'prices'          => $formattedPrices,
                 'additionalStats' => $additionalStats,
                 'timeUnit'        => $stockData['timeUnit'],
+                'ticks'           => $stockData['ticks'],
                 'symbol'          => $stockData['symbol'],
                 'changePercent'   => $stockData['changePercent'],
                 'timeFrame'       => $timeFrame

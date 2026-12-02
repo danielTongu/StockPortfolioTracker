@@ -42,72 +42,27 @@ function renderStockChart() {
     var prices = chartData.prices;
     var additionalStats = chartData.additionalStats;
     var defaultTimeUnit = chartData.timeUnit;
+    var tickLimit = chartData.ticks || 10;
     var changePercent = chartData.changePercent;
     var selectedTimeFrame = chartData.timeFrame;
 
     // Determine colors based on overall percentage change.
     var colors = getOverallColor(changePercent);
 
-    // Determine the time scale options based on the selected time frame.
-    // For "1D", use hourly unit with a custom display format.
-    var timeOptions = {};
-    if (selectedTimeFrame === "1D") {
-        timeOptions = {
-            unit: 'hour',
-            displayFormats: {
-                hour: 'ha' // e.g., "2PM" format.
-            }
-        };
-    } else {
-        // Use the default time unit provided by the controller.
-        timeOptions = {
-            unit: defaultTimeUnit
-        };
-    }
-
-    // Calculate the maximum date from the chart data.
-    var dateObjects = dates.map(function (dateStr) {
-        return new Date(dateStr);
-    });
-    // Determine the latest date among the data points.
-    var maxDate = new Date(Math.max.apply(null, dateObjects));
-
-    // Calculate the minimum date based on the selected time frame.
-    var minDate = null;
-    switch (selectedTimeFrame) {
-        case "1D":
-            minDate = new Date(maxDate);
-            minDate.setDate(minDate.getDate() - 1);
-            break;
-        case "5D":
-            minDate = new Date(maxDate);
-            minDate.setDate(minDate.getDate() - 5);
-            break;
-        case "1M":
-            minDate = new Date(maxDate);
-            minDate.setMonth(minDate.getMonth() - 1);
-            break;
-        case "6M":
-            minDate = new Date(maxDate);
-            minDate.setMonth(minDate.getMonth() - 6);
-            break;
-        case "YTD":
-            // Year-to-date: January 1st of the current year.
-            minDate = new Date(maxDate.getFullYear(), 0, 1);
-            break;
-        case "1Y":
-            minDate = new Date(maxDate);
-            minDate.setFullYear(minDate.getFullYear() - 1);
-            break;
-        case "5Y":
-            minDate = new Date(maxDate);
-            minDate.setFullYear(minDate.getFullYear() - 5);
-            break;
-        default:
-            // For "ALL" or unspecified time frames, do not restrict the date range.
-            minDate = null;
-            break;
-    }
+    // The server already selects the exact dates for the requested period.
+    // Avoid repeating range math in the browser, which can shift date-only
+    // values across time zones and hide valid boundary points.
+    var timeOptions = {
+        unit: defaultTimeUnit,
+        minUnit: selectedTimeFrame === "1D" ? "hour" : "day",
+        displayFormats: {
+            hour: 'ha',
+            day: 'MMM D',
+            week: 'MMM D',
+            month: 'MMM YYYY',
+            year: 'YYYY'
+        }
+    };
 
     // Destroy previous chart instance if it exists.
     if (window.stockChartInstance) {
@@ -137,9 +92,6 @@ function renderStockChart() {
                 x: {
                     type: "time",
                     time: timeOptions,
-                    // Set the min and max dates if applicable.
-                    min: minDate,
-                    max: maxDate,
                     title: {
                         display: true,
                         text: "Time",
@@ -153,7 +105,7 @@ function renderStockChart() {
                     },
                     ticks: {
                         color: "#e0e0e0",
-                        maxTicksLimit: 10,
+                        maxTicksLimit: tickLimit,
                         autoSkip: true,
                     },
                 },
@@ -198,7 +150,7 @@ function renderStockChart() {
                                 "Open: " + formatPrice(stat.open),
                                 "High: " + formatPrice(stat.high),
                                 "Low: " + formatPrice(stat.low),
-                                "Volume: " + stat.volume.toLocaleString()
+                                "Volume: " + (stat.volume === null ? "N/A" : Number(stat.volume).toLocaleString())
                             ];
                         },
                     },

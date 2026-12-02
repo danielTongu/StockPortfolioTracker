@@ -12,6 +12,21 @@ class StockModel {
     private $apiKey;
 
     /**
+     * Minimum delay between requests made by this PHP process, in microseconds.
+     * Alpha Vantage's free tier allows one request per second.
+     *
+     * @var int
+     */
+    private $minimumRequestInterval = 1100000;
+
+    /**
+     * Timestamp of the last Alpha Vantage request made by this model instance.
+     *
+     * @var float|null
+     */
+    private $lastRequestAt = null;
+
+    /**
      * @var string Base URL for the Alpha Vantage API.
      */
     private $baseUrl = "https://www.alphavantage.co/query";
@@ -40,13 +55,16 @@ class StockModel {
      * @throws Exception If the data cannot be fetched.
      */
     public function fetchStockData($symbol, $timeFrame = '1D') {
-        // First, search for the symbol to get the proper name.
+        // A ticker symbol should resolve to itself when the provider returns
+        // an exact match; otherwise use its first suggestion for name lookup.
         $searchResult = $this->searchSymbol($symbol);
         if (!$searchResult) {
             throw new Exception("No matches found for symbol '{$symbol}'");
         }
-        
-        // Update symbol and name based on search result.
+        if (strcasecmp($searchResult['symbol'], $symbol) !== 0) {
+            throw new Exception("No exact match found for symbol '{$symbol}'. The closest match is '{$searchResult['symbol']}' ({$searchResult['name']}).");
+        }
+
         $symbol = $searchResult['symbol'];
         $name = $searchResult['name'];
 
@@ -57,9 +75,6 @@ class StockModel {
         $timeUnit = $params['timeUnit'];
         $ticks = $params['ticks'];
 
-        // Determine the volume key.
-        $volumeKey = (strpos($endpoint, 'ADJUSTED') !== false) ? '6. volume' : '5. volume';
-
         // Build the API URL.
         if ($endpoint === 'TIME_SERIES_INTRADAY') {
             $url = "{$this->baseUrl}?function={$endpoint}&symbol={$symbol}&interval={$interval}&apikey={$this->apiKey}&outputsize=full";
@@ -67,11 +82,12 @@ class StockModel {
             $url = "{$this->baseUrl}?function={$endpoint}&symbol={$symbol}&apikey={$this->apiKey}&outputsize=full";
         }
         
-        // Execute the API request.
+        // Execute the API request and decode the provider response.
         $response = $this->curlGet($url);
-        
-        // Decode JSON response as an associative array.
         $data = json_decode($response, true);
+        if (!is_array($data)) {
+            throw new Exception('Alpha Vantage returned an invalid response. Please try again later.');
+        }
 
         // Map endpoint to the time series key.
         $timeSeriesKeyMap = [
@@ -86,13 +102,27 @@ class StockModel {
         
         $timeSeriesKey = $timeSeriesKeyMap[$endpoint];
         
-        // Check if the time series data is available.
+        // Alpha Vantage returns explanatory messages instead of a time series
+        // when a request is throttled, rejected, or not available to the key.
         if (!isset($data[$timeSeriesKey])) {
-            throw new Exception("Time series data unavailable for '{$timeFrame}'.");
+            foreach (['Error Message', 'Information', 'Note'] as $messageKey) {
+                if (!empty($data[$messageKey])) {
+                    throw new Exception('Alpha Vantage: ' . $data[$messageKey]);
+                }
+            }
+            throw new Exception("Time series data unavailable for '{$timeFrame}'. Alpha Vantage did not include a time series in its response.");
         }
         
         // Get the time series data.
         $timeSeries = $data[$timeSeriesKey];
+        if (empty($timeSeries) || !is_array($timeSeries)) {
+            throw new Exception("No price history is available for '{$symbol}'.");
+        }
+
+        // Adjusted daily/weekly/monthly responses use field 6 for volume;
+        // regular and intraday responses use field 5.
+        $firstPoint = reset($timeSeries);
+        $volumeKey = isset($firstPoint['6. volume']) ? '6. volume' : '5. volume';
 
         // Get the list of dates from the time series and filter them.
         $allDates = array_keys($timeSeries);
@@ -103,8 +133,13 @@ class StockModel {
         // Filter the dates according to the selected time frame.
         $dates = $this->getChartDates($allDates, $timeFrame);
 
-        // Fetch overview data.
-        $overviewData = $this->fetchStockOverview($symbol);
+        // Overview is optional metadata. Keep usable price history even when
+        // the provider omits overview fields or rejects this extra endpoint.
+        try {
+            $overviewData = $this->fetchStockOverview($symbol);
+        } catch (Exception $e) {
+            $overviewData = [];
+        }
         
         // Extract statistics from the overview data.
         $peRatio = isset($overviewData['PERatio']) ? floatval($overviewData['PERatio']) : null;
@@ -120,14 +155,19 @@ class StockModel {
         // Get the latest date and its corresponding data.
         $latestDate = end($dates);
         $latestData = $timeSeries[$latestDate];
+        $changePercent = $this->calculatePercentageChange($timeSeries, $dates);
+        $latestPrice = floatval($latestData['4. close']);
+        if ($timeFrame === '1D' && $stats['previousClose'] !== null && $stats['previousClose'] != 0) {
+            $changePercent = (($latestPrice - $stats['previousClose']) / $stats['previousClose']) * 100;
+        }
 
         // The final result as an array:
         return [
             'symbol'           => $symbol,
             'name'             => $name,
             'latestDate'       => $latestDate,
-            'price'            => floatval($latestData['4. close']),
-            'changePercent'    => $this->calculatePercentageChange($timeSeries, $dates),
+            'price'            => $latestPrice,
+            'changePercent'    => $changePercent,
             'dates'            => $dates,
             'timeSeries'       => $timeSeries,
             'timeUnit'         => $timeUnit,
@@ -161,14 +201,33 @@ class StockModel {
      * @throws Exception If a cURL error occurs.
      */
     private function curlGet($url) {
+        // Search, time-series, and overview calls are made sequentially during
+        // one add operation. Keep a small margin over one second between them.
+        if ($this->lastRequestAt !== null) {
+            $elapsed = microtime(true) - $this->lastRequestAt;
+            $remainingDelay = ($this->minimumRequestInterval / 1000000) - $elapsed;
+            if ($remainingDelay > 0) {
+                usleep((int) ($remainingDelay * 1000000));
+            }
+        }
+
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+        $this->lastRequestAt = microtime(true);
         $output = curl_exec($ch);
         if (curl_errno($ch)) {
-            throw new Exception('Curl error: ' . curl_error($ch));
+            $error = curl_error($ch);
+            curl_close($ch);
+            throw new Exception('Could not reach Alpha Vantage: ' . $error);
         }
+        $statusCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
+        if ($statusCode < 200 || $statusCode >= 300) {
+            throw new Exception("Alpha Vantage request failed with HTTP status {$statusCode}.");
+        }
         return $output;
     }
 
@@ -229,7 +288,8 @@ class StockModel {
             'endpoint' => 'TIME_SERIES_DAILY',
             'interval' => '',
             'timeUnit' => 'day',
-            'ticks'    => 22
+            'ticks'    => 10,
+            'adjusted' => false
         ];
         
         switch ($timeFrame) {
@@ -237,43 +297,48 @@ class StockModel {
                 $params['endpoint'] = 'TIME_SERIES_INTRADAY';
                 $params['interval'] = '15min';
                 $params['timeUnit'] = 'hour';
-                $params['ticks']    = 24;
+                $params['ticks']    = 8;
                 break;
             case '5D':
-                $params['endpoint'] = 'TIME_SERIES_INTRADAY';
-                $params['interval'] = '60min';
+                $params['endpoint'] = 'TIME_SERIES_DAILY';
                 $params['timeUnit'] = 'day';
                 $params['ticks']    = 5;
                 break;
             case '1M':
                 $params['endpoint'] = 'TIME_SERIES_DAILY_ADJUSTED';
                 $params['timeUnit'] = 'day';
-                $params['ticks']    = 22;
+                $params['ticks']    = 10;
+                $params['adjusted'] = true;
                 break;
             case '6M':
                 $params['endpoint'] = 'TIME_SERIES_DAILY_ADJUSTED';
                 $params['timeUnit'] = 'month';
                 $params['ticks']    = 6;
+                $params['adjusted'] = true;
                 break;
             case 'YTD':
                 $params['endpoint'] = 'TIME_SERIES_WEEKLY_ADJUSTED';
                 $params['timeUnit'] = 'month';
-                $params['ticks']    = date("n"); // Months since beginning of year.
+                $params['ticks']    = (int) date("n"); // Months since beginning of year.
+                $params['adjusted'] = true;
                 break;
             case '1Y':
                 $params['endpoint'] = 'TIME_SERIES_WEEKLY_ADJUSTED';
                 $params['timeUnit'] = 'month';
                 $params['ticks']    = 12;
+                $params['adjusted'] = true;
                 break;
             case '5Y':
                 $params['endpoint'] = 'TIME_SERIES_WEEKLY_ADJUSTED';
                 $params['timeUnit'] = 'year';
                 $params['ticks']    = 5;
+                $params['adjusted'] = true;
                 break;
             case 'ALL':
                 $params['endpoint'] = 'TIME_SERIES_MONTHLY_ADJUSTED';
                 $params['timeUnit'] = 'year';
                 $params['ticks']    = 20;
+                $params['adjusted'] = true;
                 break;
             default:
                 throw new Exception("Invalid time frame: " . $timeFrame);
@@ -289,47 +354,55 @@ class StockModel {
      * @return array Filtered dates.
      */
     private function getChartDates($allDates, $timeFrame) {
-        $currentDate = new DateTime();
-        $dates = [];
-        switch ($timeFrame) {
-            case '1D': // For a 1-day timeframe, include dates within the past 24 hours.
-                $past24 = (clone $currentDate)->modify('-24 hours');
-                foreach ($allDates as $dateStr) {
-                    $dateObj = new DateTime($dateStr);
-                    if ($dateObj >= $past24) {
-                        $dates[] = $dateStr;
-                    }
-                }
-                // Reverse the dates so the oldest is first.
-                $dates = array_reverse($dates);
-                if (empty($dates)) {
-                    // Fallback: take first 96 entries.
-                    $dates = array_reverse(array_slice($allDates, 0, 96));
-                }
-                break;
-            case '5D': // For a 5-day timeframe, include dates within the past 5 days.
-                $past5 = (clone $currentDate)->modify('-5 days');
-                foreach ($allDates as $dateStr) {
-                    $dateObj = new DateTime($dateStr);
-                    if ($dateObj >= $past5) {
-                        $dates[] = $dateStr;
-                    }
-                }
-                $dates = array_reverse($dates);
-                break;
-            case '1M':
-            case '6M':
-            case 'YTD':
-            case '1Y':
-            case '5Y':
-            case 'ALL': // For these time frames, simply take the most recent N dates.
-                $dates = array_reverse(array_slice($allDates, 0, 50));
-                break;
-            default:
-                $dates = array_reverse($allDates);
-                break;
+        if (empty($allDates)) {
+            return [];
         }
-        return $dates;
+
+        // The API series is newest first here. Anchor ranges to its newest
+        // available observation, so weekends/holidays and delayed feeds do
+        // not produce empty or misleading windows.
+        $latestDate = new DateTimeImmutable($allDates[0]);
+        $startDate = null;
+        switch ($timeFrame) {
+            case '1D':
+                // Show the latest available session (one calendar day),
+                // anchored to market data rather than the server's clock.
+                $startDate = $latestDate->setTime(0, 0);
+                break;
+            case '5D':
+                // Five trading sessions, excluding weekends and holidays.
+                return array_reverse(array_slice($allDates, 0, 5));
+            case '1M':
+                $startDate = $latestDate->modify('-1 month');
+                break;
+            case '6M':
+                $startDate = $latestDate->modify('-6 months');
+                break;
+            case 'YTD':
+                $startDate = $latestDate->setDate((int) $latestDate->format('Y'), 1, 1);
+                break;
+            case '1Y':
+                $startDate = $latestDate->modify('-1 year');
+                break;
+            case '5Y':
+                $startDate = $latestDate->modify('-5 years');
+                break;
+            case 'ALL':
+                return array_reverse($allDates);
+            default:
+                return array_reverse($allDates);
+        }
+
+        $dates = [];
+        foreach ($allDates as $dateStr) {
+            if (new DateTimeImmutable($dateStr) >= $startDate) {
+                $dates[] = $dateStr;
+            } else {
+                // The source data is sorted newest first.
+                break;
+            }
+        }
+        return array_reverse($dates);
     }
 
     /**
@@ -342,7 +415,7 @@ class StockModel {
      */
     private function computeDetailedStats($timeSeries, $dates, $volumeKey) {
         // If there are not enough data points, set all statistics to null.
-        if (count($dates) < 2) {
+        if (count($dates) < 1) {
             return [
                 'previousClose'   => null,
                 'openPrice'       => null,
@@ -360,10 +433,10 @@ class StockModel {
         
         // Retrieve the latest and previous data based on the dates array.
         $latestData = $timeSeries[$dates[count($dates) - 1]];
-        $previousData = $timeSeries[$dates[count($dates) - 2]];
+        $previousData = count($dates) > 1 ? $timeSeries[$dates[count($dates) - 2]] : null;
         
         // Calculate statistics from the latest and previous data.
-        $previousClose = isset($previousData['4. close']) ? floatval($previousData['4. close']) : null;
+        $previousClose = $previousData !== null && isset($previousData['4. close']) ? floatval($previousData['4. close']) : null;
         $openPrice = isset($latestData['1. open']) ? floatval($latestData['1. open']) : null;
         $dayLow = isset($latestData['3. low']) ? floatval($latestData['3. low']) : null;
         $dayHigh = isset($latestData['2. high']) ? floatval($latestData['2. high']) : null;
