@@ -15,13 +15,13 @@
                     // Determine if a valid stock exists (i.e. it is not null and has a 'symbol' key).
                     $isStockAdded = ($stock && isset($stock['symbol']));
                     ?>
-                    <li data-slot-id='<?php echo $slotId; ?>'
-                        class='<?php echo $isStockAdded ? 'stock-slot' : 'empty-slot'; ?>'>
+                    <li data-slot-id='<?php echo $slotId; ?>'<?php if ($isStockAdded): ?>
+                        data-symbol="<?php echo htmlspecialchars($stock['symbol'], ENT_QUOTES, 'UTF-8'); ?>"<?php endif; ?>>
                         
                         <?php if ($isStockAdded): ?>
                         
                             <!-- Section to display stock details -->
-                            <section class="stock-card" data-symbol="<?php echo htmlspecialchars($stock['symbol']); ?>">
+                            <section class="stock-card">
                                 <p class='stock-symbol'><?php echo htmlspecialchars($stock['symbol']); ?></p>
                                 <p class='stock-name'><?php echo htmlspecialchars($stock['name']); ?></p>
                                 <span class='current-price'><?php echo number_format($stock['price'], 2); ?></span>
@@ -31,7 +31,7 @@
                             </section>
                             
                             <!-- Button to replace the stock -->
-                            <button data-button-text='replace' data-slot='<?php echo $slotId; ?>'></button>
+                            <button class='replace-stock' data-button-text='replace' data-slot='<?php echo $slotId; ?>'></button>
                             
                             <!-- Button to remove the stock -->
                             <button class='remove-stock button-close' data-slot='<?php echo $slotId; ?>'></button>

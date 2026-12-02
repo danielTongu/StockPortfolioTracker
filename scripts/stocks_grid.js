@@ -8,20 +8,15 @@ function $(selector) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    // Handle clicks on stock slots
+    // Filled slots open their stock; empty slots start the add flow.
     $('#stocks-grid li').forEach(slot => {
         slot.addEventListener('click', function () {
             let slotId = this.dataset.slotId;
-            window.location.href = `index.php?action=add&slot=${slotId}`;
-        });
-    });
-
-    // Handle clicks on stock details section
-    $('.stock-card').forEach(section => {
-        section.addEventListener('click', function (event) {
-            event.stopPropagation(); // Prevents parent <li> from being triggered
-            let symbol = this.dataset.symbol;
-            window.location.href = `index.php?action=view&symbol=${encodeURIComponent(symbol)}&timeFrame=5D`;
+            if (this.hasAttribute('data-symbol')) {
+                window.location.href = `index.php?action=view&symbol=${encodeURIComponent(this.dataset.symbol)}&timeFrame=5D`;
+            } else {
+                window.location.href = `index.php?action=add&slot=${slotId}`;
+            }
         });
     });
 

@@ -171,7 +171,7 @@ main {
     transform: scale(1.05);
 }
 
-#stocks-grid > li.empty-slot {
+#stocks-grid > li:not([data-symbol]) {
     position: relative;
     margin: 0;
     overflow: hidden;
@@ -179,8 +179,8 @@ main {
     background-color: transparent;
 }
 
-#stocks-grid > li.empty-slot:before,
-#stocks-grid > li.empty-slot:after {
+#stocks-grid > li:not([data-symbol]):before,
+#stocks-grid > li:not([data-symbol]):after {
     content: '';
     position: absolute;
     top: 50%;
@@ -191,16 +191,16 @@ main {
     transform-origin: center;
 }
 
-#stocks-grid > li.empty-slot:before {
+#stocks-grid > li:not([data-symbol]):before {
     transform: translate(-50%, -50%) rotate(90deg);
 }
 
-#stocks-grid > li.empty-slot:after {
+#stocks-grid > li:not([data-symbol]):after {
     transform: translate(-50%, -50%) rotate(0deg);
 }
 
-#stocks-grid > li.empty-slot > button,
-#stocks-grid > li.empty-slot > section {
+#stocks-grid > li:not([data-symbol]) > button,
+#stocks-grid > li:not([data-symbol]) > section {
     display: none;
 }
 

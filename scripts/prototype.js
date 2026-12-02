@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", function () {
  * Updates the stock details with the selected stock's information.
  */
 function setupStockSelection() {
-    const stockSections = document.querySelectorAll("#stocks-grid li:not(.empty-slot) section");
+    const stockSections = document.querySelectorAll("#stocks-grid li[data-symbol] section");
     const stockDetails = document.getElementById("stock-details");
     
     stockSections.forEach(section => {
@@ -55,7 +55,7 @@ function setupHomeButton() {
  * Opens the add stock dialog when an empty slot is clicked or when 'replace' button is clicked.
  */
 function setupAddStockDialog() {
-    const emptySlots = document.querySelectorAll("#stocks-grid li.empty-slot");
+    const emptySlots = document.querySelectorAll("#stocks-grid li:not([data-symbol])");
     const addStockDialog = document.getElementById("add-stock-dialog");
     const replaceButtons = document.querySelectorAll("#stocks-grid button[data-button-text='replace']");
     
