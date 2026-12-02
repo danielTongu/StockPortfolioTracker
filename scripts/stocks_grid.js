@@ -1,40 +1,42 @@
-/**
- * Utility function to simplify document.querySelectorAll
- * @param {string} selector - CSS selector to query elements.
- * @returns {NodeList} - List of matching elements.
- */
-function $(selector) {
-    return document.querySelectorAll(selector);
-}
-
 document.addEventListener('DOMContentLoaded', function () {
-    // Filled slots open their stock; empty slots start the add flow.
-    $('#stocks-grid li').forEach(slot => {
-        slot.addEventListener('click', function () {
-            let slotId = this.dataset.slotId;
-            if (this.hasAttribute('data-symbol')) {
-                window.location.href = `index.php?action=view&symbol=${encodeURIComponent(this.dataset.symbol)}&timeFrame=5D`;
-            } else {
-                window.location.href = `index.php?action=add&slot=${slotId}`;
+    var grid = document.getElementById('stocks-grid');
+    if (!grid) return;
+
+    function openSlot(slot) {
+        if (slot.hasAttribute('data-symbol')) {
+            var symbol = slot.getAttribute('data-symbol');
+            window.location.href = 'index.php?action=view&symbol=' + encodeURIComponent(symbol) + '&timeFrame=5D';
+        } else {
+            window.location.href = 'index.php?action=add&slot=' + encodeURIComponent(slot.dataset.slotId);
+        }
+    }
+
+    grid.addEventListener('click', function (event) {
+        var slot = event.target.closest('#stocks-grid > li[data-slot-id]');
+        if (!slot) return;
+
+        var button = event.target.closest('button');
+        if (button) {
+            if (button.classList.contains('replace-stock')) {
+                window.location.href = 'index.php?action=add&slot=' + encodeURIComponent(button.dataset.slot);
+            } else if (button.classList.contains('remove-stock')) {
+                window.location.href = 'index.php?action=remove&slot=' + encodeURIComponent(button.dataset.slot);
             }
-        });
+            return;
+        }
+
+        // Filled cards use a native link covering the whole slot.
+        if (slot.hasAttribute('data-symbol')) return;
+        openSlot(slot);
     });
 
-    // Handle clicks on replace buttons
-    $('.replace-stock').forEach(button => {
-        button.addEventListener('click', function (event) {
-            event.stopPropagation(); // Prevents parent <li> click
-            let slotId = this.dataset.slot;
-            window.location.href = `index.php?action=add&slot=${slotId}`;
-        });
-    });
+    grid.addEventListener('keydown', function (event) {
+        var slot = event.target.closest('#stocks-grid > li[data-slot-id]');
+        if (!slot || event.target !== slot) return;
 
-    // Handle clicks on remove buttons
-    $('.remove-stock').forEach(button => {
-        button.addEventListener('click', function (event) {
-            event.stopPropagation(); // Prevents parent <li> click
-            let slotId = this.dataset.slot;
-            window.location.href = `index.php?action=remove&slot=${slotId}`;
-        });
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openSlot(slot);
+        }
     });
 });

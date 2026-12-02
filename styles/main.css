@@ -48,7 +48,7 @@ body {
     background-color: var(--bg-color);
     color: var(--text-color);
     font-family: Arial, sans-serif;
-    min-width: calc(var(--time-option-dimension) * 10);
+    min-width: 0;
 }
 
 #button-group {
@@ -150,7 +150,7 @@ main {
 /* Stocks Grid */
 #stocks-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--card-min-dimension), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min-dimension)), 1fr));
     gap: 1.5rem;
     list-style: none;
 }
@@ -158,7 +158,7 @@ main {
 #stocks-grid > li {
     position: relative;
     padding: 1rem;
-    min-width: var(--card-min-dimension);
+    min-width: 0;
     min-height: var(--card-min-dimension);
     border-radius: 5px;
     background-color: var(--card-bg);
@@ -168,7 +168,42 @@ main {
 }
 
 #stocks-grid > li:hover {
-    transform: scale(1.05);
+    transform: scale(1.02);
+    z-index: 1;
+}
+
+#stocks-grid > li:focus-visible {
+    outline: 3px solid var(--higlight-button);
+    outline-offset: 3px;
+}
+
+#stocks-grid > li[data-symbol]:hover {
+    background-color: var(--card-bg-highlight);
+}
+
+#stocks-grid > li[data-symbol] > .stock-card-link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    padding: 1rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+#stocks-grid > li[data-symbol] > .stock-card-link > .stock-card {
+    height: 100%;
+    display: grid;
+    align-content: center;
+}
+
+#stocks-grid > li[data-symbol]:hover > .stock-card-link > .stock-card {
+    border-color: var(--higlight-button);
+}
+
+#stocks-grid > li[data-symbol] > .replace-stock {
+    position: relative;
+    z-index: 2;
 }
 
 #stocks-grid > li:not([data-symbol]) {
@@ -213,11 +248,11 @@ main {
     /*text-overflow: ellipsis;*/
 }
 
-#stocks-grid li > section:hover {
-    border-color: var(--higlight-button);
+#stocks-grid > li[data-symbol] > .stock-card-link > section {
+    min-width: 0;
 }
 
-#stocks-grid li > section:hover::after {
+#stocks-grid > li[data-symbol]:hover > .stock-card-link > section::after {
     content: "show details";
     font-size: small;
     border-radius: 7px;
@@ -226,6 +261,7 @@ main {
     bottom: -7px;
     left: 7px;
     right: 7px;
+    pointer-events: none;
 }
 
 
