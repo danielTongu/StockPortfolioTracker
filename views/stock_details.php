@@ -1,101 +1,93 @@
-<?php// views/stock_details.php ?>
+<?php
+$symbolText = htmlspecialchars($stockData['symbol'], ENT_QUOTES, 'UTF-8');
+$nameText = htmlspecialchars($stockData['name'], ENT_QUOTES, 'UTF-8');
+$changeClass = $stockData['changePercent'] > 0 ? 'positive' : ($stockData['changePercent'] < 0 ? 'negative' : 'neutral');
+$rangeText = ($stockData['periodLow'] !== null && $stockData['periodHigh'] !== null)
+    ? number_format($stockData['periodLow'], 2) . ' – ' . number_format($stockData['periodHigh'], 2)
+    : 'Unavailable';
+$latestBarRange = ($stockData['latestLow'] !== null && $stockData['latestHigh'] !== null)
+    ? number_format($stockData['latestLow'], 2) . ' – ' . number_format($stockData['latestHigh'], 2)
+    : 'Unavailable';
+$latestDateLabel = preg_match('/^\d{4}-\d{2}$/', $stockData['latestDate'])
+    ? date('M Y', strtotime($stockData['latestDate'] . '-01'))
+    : date('M j, Y', strtotime($stockData['latestDate']));
+?>
 <!DOCTYPE html>
 <html lang="en">
     <?php include 'head.php'; ?>
-    <body>
+    <body class="details-page">
         <?php include 'header.php'; ?>
         <main>
-            <section id="stock-details">
-                <!-- Stock symbol with a data attribute for JS -->
-                <span class="stock-symbol" data-symbol="<?php echo htmlspecialchars($stockData['symbol']); ?>">
-                    <?php echo htmlspecialchars($stockData['symbol']); ?>
-                </span>
-                <span class="stock-name"><?php echo htmlspecialchars($stockData['name']); ?></span>
-                <div id="stock-price-change">
-                    <span class="current-price"><?php echo number_format($stockData['price'], 2); ?></span>
-                    <span class="price-change <?php echo ($stockData['changePercent'] > 0) ? 'positive' : (($stockData['changePercent'] < 0) ? 'negative' : ''); ?>">
-                        <?php echo number_format($stockData['changePercent'], 2); ?>
-                    </span>
+            <section id="stock-details" aria-labelledby="details-heading">
+                <div class="details-heading">
+                    <div class="details-heading-copy">
+                        <p class="eyebrow">Stock overview</p>
+                        <h2 id="details-heading"><?php echo $symbolText; ?></h2>
+                        <p class="stock-name"><?php echo $nameText; ?></p>
+                    </div>
+                    <div class="price-summary">
+                        <p class="eyebrow">Latest close</p>
+                        <p class="current-price"><?php echo number_format($stockData['price'], 2); ?></p>
+                        <p class="price-change <?php echo $changeClass; ?>">
+                            <?php echo ($stockData['changePercent'] > 0 ? '+' : '') . number_format($stockData['changePercent'], 2); ?>%
+                            <span><?php echo htmlspecialchars($stockData['selectedRange'], ENT_QUOTES, 'UTF-8'); ?></span>
+                        </p>
+                    </div>
                 </div>
-                
-                <!-- Time frame options using data from the controller -->
-                <ul id="time-options">
+
+                <?php if (isset($_GET['notice']) && $_GET['notice'] === 'intraday'): ?>
+                    <p class="details-notice" role="status">Intraday data requires a premium Alpha Vantage plan. Showing the latest supported daily data instead.</p>
+                <?php endif; ?>
+
+                <nav class="period-nav" aria-label="Chart period">
                     <?php foreach ($timeFrames as $period): ?>
-                        <li data-period="<?php echo $period; ?>"
-                            class="<?php echo ($timeFrame === $period) ? 'active' : ''; ?>"
-                            onclick="window.location.href='index.php?action=view&symbol=<?php echo urlencode($stockData['symbol']); ?>&timeFrame=<?php echo $period; ?>'">
-                        </li>
+                        <a class="period-option <?php echo $timeFrame === $period ? 'active' : ''; ?>"
+                           href="index.php?action=view&amp;symbol=<?php echo rawurlencode($stockData['symbol']); ?>&amp;timeFrame=<?php echo rawurlencode($period); ?>"
+                           <?php echo $timeFrame === $period ? 'aria-current="page"' : ''; ?>><?php echo htmlspecialchars($period, ENT_QUOTES, 'UTF-8'); ?></a>
                     <?php endforeach; ?>
-                </ul>
-                
-                <!-- Chart container -->
-                <figure id="chart-container">
-                    <canvas id="stockChart" height="300"
-                        data-chart='<?php echo htmlspecialchars($chartData, ENT_QUOTES, 'UTF-8'); ?>'>
-                    </canvas>
-                </figure>
-                
-                <!-- Detailed statistics -->
-                <ul id="stock-stats">
-                    <li data-stat='previousClose'>
-                        <?php echo ($stockData['previousClose'] !== null) ? number_format($stockData['previousClose'], 2) : 'N/A'; ?>
-                    </li>
-                    <li data-stat='Open Price'>
-                        <?php echo ($stockData['openPrice'] !== null) ? number_format($stockData['openPrice'], 2) : 'N/A'; ?>
-                    </li>
-                    <li data-stat='Day Range'>
-                        <?php 
-                        if (isset($stockData['dayLow']) && isset($stockData['dayHigh'])) { 
-                            echo "<span class='low'>" . number_format($stockData['dayLow'], 2) . "</span>";
-                            echo "<span class='high'>" . number_format($stockData['dayHigh'], 2) . "</span>";
-                        } else { 
-                            echo 'N/A'; 
-                        } 
-                        ?>
-                    </li>
-                    <li data-stat='52 Week Range'>
-                        <?php 
-                        if (isset($stockData['weekLow']) && isset($stockData['weekHigh'])) { 
-                            echo "<span class='low'>" . number_format($stockData['weekLow'], 2) . "</span>";
-                            echo "<span class='high'>" . number_format($stockData['weekHigh'], 2) . "</span>";
-                        } else { 
-                            echo 'N/A'; 
-                        } 
-                        ?>
-                    </li>
-                    <li data-stat='Volume'>
-                        <?php echo ($stockData['volume'] !== null) ? number_format($stockData['volume']) : 'N/A'; ?>
-                    </li>
-                    <li data-stat='Avg. Volume'>
-                        <?php echo ($stockData['avgVolume'] !== null) ? number_format($stockData['avgVolume']) : 'N/A'; ?>
-                    </li>
-                    <li data-stat='Market Cap'>
-                        <?php echo ($stockData['marketCap'] !== null) ? $stockData['marketCap'] : 'N/A'; ?>
-                    </li>
-                    <li data-stat='Beta'>
-                        <?php echo ($stockData['beta'] !== null) ? number_format($stockData['beta'], 2) : 'N/A'; ?>
-                    </li>
-                    <li data-stat='PE Ratio'>
-                        <?php echo ($stockData['peRatio'] !== null) ? number_format($stockData['peRatio'], 2) : 'N/A'; ?>
-                    </li>
-                    <li data-stat='EPS'>
-                        <?php echo ($stockData['eps'] !== null) ? number_format($stockData['eps'], 2) : 'N/A'; ?>
-                    </li>
-                    <li data-stat='Target Est.'>
-                        <?php echo ($stockData['targetEst'] !== null) ? number_format($stockData['targetEst'], 2) : 'N/A'; ?>
-                    </li>
-                    <li data-stat='Dividend'>
-                        <?php echo ($stockData['dividendAmount'] !== null) ? number_format($stockData['dividendAmount'], 2) : 'N/A'; ?>
-                    </li>
-                </ul>
+                    <?php if (!$intradayEnabled): ?>
+                        <span class="period-option disabled" aria-disabled="true" title="Intraday data requires a premium Alpha Vantage plan">1D <small>Premium</small></span>
+                    <?php endif; ?>
+                </nav>
+                <?php if (!$intradayEnabled): ?>
+                    <p class="period-help">Intraday charts require a premium Alpha Vantage plan. Other periods use supported daily, weekly, or monthly data.</p>
+                <?php endif; ?>
+
+                <section class="chart-panel" aria-label="Price history chart">
+                    <div class="chart-panel-heading">
+                        <div>
+                            <h3>Price history</h3>
+                            <p><?php echo htmlspecialchars($stockData['selectedRange'], ENT_QUOTES, 'UTF-8'); ?> · <?php echo htmlspecialchars($stockData['seriesLabel'], ENT_QUOTES, 'UTF-8'); ?></p>
+                        </div>
+                        <p class="data-as-of">Latest observation · <?php echo htmlspecialchars($latestDateLabel, ENT_QUOTES, 'UTF-8'); ?></p>
+                    </div>
+                    <div class="chart-canvas-wrap">
+                        <canvas id="stockChart" role="img" aria-label="<?php echo $symbolText; ?> closing price chart"
+                            data-chart='<?php echo htmlspecialchars($chartData, ENT_QUOTES, 'UTF-8'); ?>'></canvas>
+                    </div>
+                </section>
+
+                <section class="stats-section" aria-labelledby="stats-heading">
+                    <div class="stats-heading">
+                        <div>
+                            <p class="eyebrow">Selected period</p>
+                            <h3 id="stats-heading">Trading statistics</h3>
+                        </div>
+                        <span class="cadence-tag"><?php echo htmlspecialchars($stockData['seriesLabel'], ENT_QUOTES, 'UTF-8'); ?></span>
+                    </div>
+                    <dl class="stats-grid">
+                        <div class="stat-card"><dt><?php echo $timeFrame === '1D' ? 'Prior bar close' : 'Previous close'; ?></dt><dd><?php echo $stockData['previousClose'] !== null ? number_format($stockData['previousClose'], 2) : 'Unavailable'; ?></dd></div>
+                        <div class="stat-card"><dt>Latest open</dt><dd><?php echo $stockData['openPrice'] !== null ? number_format($stockData['openPrice'], 2) : 'Unavailable'; ?></dd></div>
+                        <div class="stat-card"><dt>Latest bar range</dt><dd><?php echo $latestBarRange; ?></dd></div>
+                        <div class="stat-card"><dt>Latest bar volume</dt><dd><?php echo $stockData['volume'] !== null ? number_format($stockData['volume']) : 'Unavailable'; ?></dd></div>
+                        <div class="stat-card"><dt>Average bar volume</dt><dd><?php echo $stockData['avgVolume'] !== null ? number_format($stockData['avgVolume']) : 'Unavailable'; ?></dd></div>
+                        <div class="stat-card"><dt>Period low / high</dt><dd><?php echo $rangeText; ?></dd></div>
+                    </dl>
+                </section>
             </section>
         </main>
         <?php include 'footer.php'; ?>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
         <script src="./scripts/stock_details.js"></script>
-        
-        <!-- Include Chart.js and Moment.js adapter -->
-        <script src='https://cdn.jsdelivr.net/npm/chart.js'></script>
-        <script src='https://cdn.jsdelivr.net/npm/moment@2.29.1'></script>
-        <script src='https://cdn.jsdelivr.net/npm/chartjs-adapter-moment@1.0.0'></script>
     </body>
 </html>

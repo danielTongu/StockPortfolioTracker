@@ -1,197 +1,131 @@
-/**
- * Wait for the DOM to be fully loaded before rendering the chart.
- */
-document.addEventListener("DOMContentLoaded", function () {
-    // Only render the chart; time frame redirection is handled inline.
-    renderStockChart();
-});
-
-/**
- * Renders the stock chart using Chart.js.
- *
- * @returns {void}
- */
-function renderStockChart() {
-    // Get the canvas element.
-    var canvas = document.getElementById("stockChart");
+document.addEventListener('DOMContentLoaded', function () {
+    var canvas = document.getElementById('stockChart');
     if (!canvas) {
-        console.error("Canvas element for stock chart not found.");
+        return;
+    }
+    if (typeof Chart === 'undefined') {
+        canvas.parentElement.innerHTML = '<p class="chart-message">The chart library could not load. Check your connection and refresh.</p>';
         return;
     }
 
-    // Get the 2D drawing context.
-    var ctx = canvas.getContext("2d");
-
-    // Retrieve the chart data from the data attribute.
     var chartData;
     try {
         chartData = JSON.parse(canvas.dataset.chart);
     } catch (error) {
-        console.error("Failed to parse chart data:", error);
+        canvas.parentElement.innerHTML = '<p class="chart-message">Chart data could not be read. Refresh the page and try again.</p>';
         return;
     }
 
-    // Ensure required chart data fields are present.
-    if (!chartData.dates || !chartData.prices) {
-        console.error("Chart data is missing required fields:", chartData);
+    if (!Array.isArray(chartData.dates) || chartData.dates.length === 0 || !Array.isArray(chartData.prices)) {
+        canvas.parentElement.innerHTML = '<p class="chart-message">No price history is available for this period.</p>';
         return;
     }
 
-    // Extract the data.
-    var dates = chartData.dates;
-    var prices = chartData.prices;
-    var additionalStats = chartData.additionalStats;
-    var defaultTimeUnit = chartData.timeUnit;
-    var tickLimit = chartData.ticks || 10;
-    var changePercent = chartData.changePercent;
-    var selectedTimeFrame = chartData.timeFrame;
+    var isNegative = Number(chartData.changePercent) < 0;
+    var stroke = isNegative ? '#f47773' : '#51c9a5';
+    var fill = isNegative ? 'rgba(244, 119, 115, 0.12)' : 'rgba(81, 201, 165, 0.12)';
+    var points = chartData.dates.map(function (date, index) {
+        return {x: date, y: Number(chartData.prices[index])};
+    });
 
-    // Determine colors based on overall percentage change.
-    var colors = getOverallColor(changePercent);
-
-    // The server already selects the exact dates for the requested period.
-    // Avoid repeating range math in the browser, which can shift date-only
-    // values across time zones and hide valid boundary points.
-    var timeOptions = {
-        unit: defaultTimeUnit,
-        minUnit: selectedTimeFrame === "1D" ? "hour" : "day",
-        displayFormats: {
-            hour: 'ha',
-            day: 'MMM D',
-            week: 'MMM D',
-            month: 'MMM YYYY',
-            year: 'YYYY'
-        }
-    };
-
-    // Destroy previous chart instance if it exists.
-    if (window.stockChartInstance) {
-        window.stockChartInstance.destroy();
-    }
-
-    // Create a new chart instance using Chart.js.
-    window.stockChartInstance = new Chart(ctx, {
-        type: "line",
+    new Chart(canvas.getContext('2d'), {
+        type: 'line',
         data: {
-            labels: dates,
+            labels: chartData.dates,
             datasets: [{
-                    label: chartData.symbol + " Price",
-                    data: prices,
-                    borderColor: colors.borderColor,
-                    backgroundColor: colors.backgroundColor,
-                    fill: true,
-                    pointHoverRadius: 7,
-                    pointHoverBackgroundColor: colors.borderColor,
-                    tension: 0.1, // Smooth curves.
-                }],
+                label: chartData.symbol + ' close',
+                data: points,
+                borderColor: stroke,
+                backgroundColor: fill,
+                borderWidth: 2,
+                fill: true,
+                tension: 0.18,
+                pointRadius: chartData.dates.length > 60 ? 0 : 2,
+                pointHoverRadius: 5,
+                pointBackgroundColor: stroke,
+            }],
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: {
-                x: {
-                    type: "time",
-                    time: timeOptions,
-                    title: {
-                        display: true,
-                        text: "Time",
-                        color: "#1f1f1f",
-                        font: {size: 20},
-                    },
-                    grid: {
-                        color: "rgb(31,31,31)",
-                        drawOnChartArea: true,
-                        drawTicks: true,
-                    },
-                    ticks: {
-                        color: "#e0e0e0",
-                        maxTicksLimit: tickLimit,
-                        autoSkip: true,
-                    },
-                },
-                y: {
-                    beginAtZero: false,
-                    title: {
-                        display: true,
-                        text: "Price",
-                        color: "#1f1f1f",
-                        font: {size: 20},
-                    },
-                    grid: {
-                        color: "rgb(31,31,31)",
-                        drawOnChartArea: true,
-                        drawTicks: true,
-                    },
-                    ticks: {
-                        color: "#e0e0e0",
-                        callback: function (value) {
-                            return formatPrice(value);
-                        },
-                    },
-                },
-            },
+            interaction: {mode: 'index', intersect: false},
             plugins: {
+                legend: {display: false},
                 tooltip: {
-                    backgroundColor: "rgba(255,255,255, 0.9)",
-                    borderColor: colors.borderColor,
-                    borderWidth: 3,
-                    titleColor: colors.borderColor,
-                    bodyColor: "#000000",
-                    padding: 10,
+                    displayColors: false,
                     callbacks: {
+                        title: function (items) {
+                            return items.length ? items[0].label : '';
+                        },
                         label: function (context) {
-                            var index = context.dataIndex;
-                            var stat = additionalStats[index];
-                            if (!stat) {
-                                return "Loading data. Click another timeline tab, then revisit this.";
-                            }
+                            var row = chartData.additionalStats[context.dataIndex] || {};
                             return [
-                                "Close: " + formatPrice(stat.close),
-                                "Open: " + formatPrice(stat.open),
-                                "High: " + formatPrice(stat.high),
-                                "Low: " + formatPrice(stat.low),
-                                "Volume: " + (stat.volume === null ? "N/A" : Number(stat.volume).toLocaleString())
+                                'Close  ' + formatPrice(row.close),
+                                'Open  ' + formatPrice(row.open),
+                                'High  ' + formatPrice(row.high),
+                                'Low  ' + formatPrice(row.low),
+                                'Volume  ' + formatVolume(row.volume),
                             ];
                         },
                     },
                 },
-                legend: {
-                    labels: {color: "#1f1f1f"},
+            },
+            scales: {
+                x: {
+                    type: 'category',
+                    grid: {display: false},
+                    ticks: {
+                        color: '#9da8b8',
+                        maxTicksLimit: Number(chartData.ticks) || 8,
+                        maxRotation: 0,
+                        callback: function (value) {
+                            var raw = this.getLabelForValue(value);
+                            return formatDateLabel(raw, chartData.timeFrame);
+                        },
+                    },
+                    border: {display: false},
+                },
+                y: {
+                    position: 'right',
+                    grid: {color: 'rgba(157, 168, 184, 0.12)'},
+                    ticks: {
+                        color: '#9da8b8',
+                        maxTicksLimit: 6,
+                        callback: function (value) { return formatPrice(value); },
+                    },
+                    border: {display: false},
                 },
             },
         },
     });
-}
+});
 
-/**
- * Determines the color for the chart based on overall percentage change.
- *
- * @param {number} percentageChange - The overall percentage change.
- * @returns {Object} An object containing borderColor and backgroundColor.
- */
-function getOverallColor(percentageChange) {
-    var borderColor;
-    var backgroundColor;
-
-    if (percentageChange < 0) {
-        borderColor = "red";
-        backgroundColor = "rgba(255, 0, 0, 0.1)";
-    } else if (percentageChange > 0) {
-        borderColor = "green";
-        backgroundColor = "rgba(0, 255, 0, 0.1)";
-    } else {
-        borderColor = "blue";
-        backgroundColor = "rgba(0, 0, 255, 0.1)";
-    }
-    return {borderColor: borderColor, backgroundColor: backgroundColor};
-}
-
-/**
- * Formats a price value to two decimal places.
- *
- * @param {number} value - The price value.
- * @returns {string} The formatted price.
- */
 function formatPrice(value) {
-    return parseFloat(value).toFixed(2);
+    if (value === null || value === undefined || value === '') return 'Unavailable';
+    var number = Number(value);
+    return Number.isFinite(number) ? number.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : 'Unavailable';
+}
+
+function formatVolume(value) {
+    var number = Number(value);
+    return value === null || !Number.isFinite(number) ? 'Unavailable' : number.toLocaleString();
+}
+
+function formatDateLabel(value, period) {
+    if (!value) return '';
+    var parts = value.split(/[- :]/);
+    if (period === '1D' && parts.length >= 5) {
+        var hour = Number(parts[3]);
+        var minute = parts[4];
+        var suffix = hour >= 12 ? 'PM' : 'AM';
+        hour = hour % 12 || 12;
+        return hour + (minute === '00' ? '' : ':' + minute) + suffix;
+    }
+    if (parts.length >= 3) return Number(parts[1]) + '/' + Number(parts[2]);
+    if (parts.length === 2) {
+        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        var monthName = months[Number(parts[1]) - 1];
+        return monthName ? monthName + ' ' + parts[0] : value;
+    }
+    return value;
 }

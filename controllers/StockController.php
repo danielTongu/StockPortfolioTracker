@@ -89,12 +89,17 @@ class StockController {
      * and includes the stock details view.
      *
      * @param string|null $symbol The stock symbol to view. If null, the user is redirected.
-     * @param string $timeFrame The selected time frame (default is '1D').
+     * @param string $timeFrame The selected time frame (default is '5D').
      */
-    public function view($symbol, $timeFrame = '1D') {
+    public function view($symbol, $timeFrame = '5D') {
         // If no stock symbol is provided, redirect to the index page.
         if ($symbol === null) {
             header('Location: index.php');
+            exit();
+        }
+
+        if ($timeFrame === '1D' && !$this->model->isIntradayEnabled()) {
+            header('Location: index.php?action=view&symbol=' . rawurlencode($symbol) . '&timeFrame=5D&notice=intraday');
             exit();
         }
 
@@ -102,58 +107,41 @@ class StockController {
             // Fetch stock data with the selected time frame using the StockModel.
             $stockData = $this->model->fetchStockData($symbol, $timeFrame);
 
-            // Use the exact filtered dates from the model so chart data and
-            // tooltip rows stay aligned for every timeframe.
-            $dates = [];              // Array to hold dates for the chart.
-            $formattedPrices = [];    // Array to hold formatted price values.
-            $additionalStats = [];    // Array to hold additional statistics for each date.
-
-            // Iterate over each data point in the time series.
+            $dates = [];
+            $formattedPrices = [];
+            $additionalStats = [];
             foreach ($stockData['dates'] as $date) {
                 $dataPoint = $stockData['timeSeries'][$date];
-                // Collect the date.
                 $dates[] = $date;
-                
-                // Use the adjusted close price if available; otherwise, use the close price.
                 $formattedPrices[] = isset($dataPoint['5. adjusted close'])
                     ? floatval($dataPoint['5. adjusted close'])
                     : floatval($dataPoint['4. close']);
-
-                // Prepare additional statistics for the current date.
                 $additionalStats[] = [
-                    'date'            => $date,
-                    'open'            => floatval($dataPoint['1. open']),
-                    'high'            => floatval($dataPoint['2. high']),
-                    'low'             => floatval($dataPoint['3. low']),
-                    'close'           => floatval($dataPoint['4. close']),
-                    'adjustedClose'   => isset($dataPoint['5. adjusted close']) ? floatval($dataPoint['5. adjusted close']) : null,
-                    'dividendAmount'  => isset($dataPoint['7. dividend amount']) ? floatval($dataPoint['7. dividend amount']) : null,
-                    'splitCoefficient'=> isset($dataPoint['8. split coefficient']) ? floatval($dataPoint['8. split coefficient']) : null,
-                    'volume'          => isset($dataPoint['6. volume'])
+                    'date' => $date,
+                    'open' => isset($dataPoint['1. open']) ? floatval($dataPoint['1. open']) : null,
+                    'high' => isset($dataPoint['2. high']) ? floatval($dataPoint['2. high']) : null,
+                    'low' => isset($dataPoint['3. low']) ? floatval($dataPoint['3. low']) : null,
+                    'close' => isset($dataPoint['4. close']) ? floatval($dataPoint['4. close']) : null,
+                    'volume' => isset($dataPoint['6. volume'])
                         ? intval($dataPoint['6. volume'])
                         : (isset($dataPoint['5. volume']) ? intval($dataPoint['5. volume']) : null),
                 ];
             }
 
-            // Convert the chart data to JSON format for consumption by JavaScript.
             $chartData = json_encode([
-                'dates'           => $dates,
-                'prices'          => $formattedPrices,
+                'dates' => $dates,
+                'prices' => $formattedPrices,
                 'additionalStats' => $additionalStats,
-                'timeUnit'        => $stockData['timeUnit'],
-                'ticks'           => $stockData['ticks'],
-                'symbol'          => $stockData['symbol'],
-                'changePercent'   => $stockData['changePercent'],
-                'timeFrame'       => $timeFrame
+                'ticks' => $stockData['ticks'],
+                'symbol' => $stockData['symbol'],
+                'changePercent' => $stockData['changePercent'],
+                'timeFrame' => $timeFrame,
+                'seriesLabel' => $stockData['seriesLabel'],
             ]);
 
-            // Reference available time frames from the model for consistency.
-            $timeFrames = StockModel::$availableTimeFrames;
-
-            // Set the page title dynamically including the stock symbol.
-            $pageTitle = "Stock Details";
-
-            // Include the view file that renders the stock details and chart.
+            $timeFrames = $this->model->getAvailableTimeFrames();
+            $intradayEnabled = $this->model->isIntradayEnabled();
+            $pageTitle = $stockData['symbol'] . ' Details';
             include 'views/stock_details.php';
         } catch (Exception $e) {
             $pageTitle = "Error while viewing {$symbol} details - {$timeFrame}";
@@ -187,9 +175,9 @@ class StockController {
      *
      * @param array $data POST data containing the stock symbol.
      * @param int|null $slot The slot index where the stock will be added or replaced.
-     * @param string $timeFrame The selected time frame (default is '1D').
+     * @param string $timeFrame The selected time frame (default is '5D').
      */
-    public function add($data, $slot, $timeFrame = '1D') {
+    public function add($data, $slot, $timeFrame = '5D') {
         $pageTitle = 'Error while adding stock';
         
         // Retrieve and sanitize the stock symbol from POST data.

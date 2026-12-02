@@ -33,11 +33,19 @@ git clone https://github.com/danielTongu/StockPortfolioTracker.git
 cd StockPortfolioTracker
 ```
 
-Provide your API key as an environment variable. Do not commit a real key.
+Provide your API key in the server environment or in a project-root `.env` file. The server environment takes precedence. `.env.example` is a safe template; copy it to `.env` and replace the placeholder. Never commit a real key.
 
 ```bash
 export ALPHA_VANTAGE_API_KEY="your_api_key_here"
 ```
+
+Standard API keys use supported daily, weekly, and monthly series. Intraday charts use Alpha Vantage's premium intraday endpoint and are hidden unless the account has access and this flag is enabled:
+
+```text
+ALPHA_VANTAGE_ENABLE_INTRADAY=true
+```
+
+Without intraday access, new stocks open on the 5D daily chart. The app caches successful symbol and price-history responses for the session and spaces API requests across MAMP requests to reduce duplicate calls and rate-limit errors.
 
 Start the PHP development server:
 

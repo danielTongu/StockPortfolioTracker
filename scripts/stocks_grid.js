@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function () {
         section.addEventListener('click', function (event) {
             event.stopPropagation(); // Prevents parent <li> from being triggered
             let symbol = this.dataset.symbol;
-            window.location.href = `index.php?action=view&symbol=${encodeURIComponent(symbol)}&timeFrame=1D`;
+            window.location.href = `index.php?action=view&symbol=${encodeURIComponent(symbol)}&timeFrame=5D`;
         });
     });
 

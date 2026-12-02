@@ -17,8 +17,8 @@
                     <!-- Label and input for the stock ticker -->
                     <input id='stock-input' name='symbol' type='text' placeholder='Enter stock ticker' maxlength='20' required>
                     
-                    <!-- Hidden input for time frame (defaulting to 1D) -->
-                    <input type='hidden' name='timeFrame' value='1D'>
+                    <!-- Start with a daily period supported by standard API keys. -->
+                    <input type='hidden' name='timeFrame' value='5D'>
                     
                     <!-- Button group -->
                     <div id='button-group'>

@@ -30,8 +30,8 @@ switch ($action) {
     case 'view':// Case to display details for a single stock.
         // Get the stock symbol from the query parameters.
         $symbol = isset($_GET['symbol']) ? $_GET['symbol'] : null;
-        // Get the selected time frame from the query parameters; default is '1D'.
-        $timeFrame = isset($_GET['timeFrame']) ? $_GET['timeFrame'] : '1D';
+        // Free Alpha Vantage keys support daily history, not intraday data.
+        $timeFrame = isset($_GET['timeFrame']) ? $_GET['timeFrame'] : '5D';
         $controller->view($symbol, $timeFrame);
         break;
     
@@ -43,8 +43,8 @@ switch ($action) {
         // Check if the form is submitted via POST.
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
-            // Get the time frame from POST data; default is '1D'.
-            $timeFrame = isset($_POST['timeFrame']) ? $_POST['timeFrame'] : '1D';
+            // Use a daily period that is supported by the default API tier.
+            $timeFrame = isset($_POST['timeFrame']) ? $_POST['timeFrame'] : '5D';
             $controller->add($_POST, $slot, $timeFrame);
         } else {
             // If not a POST request, display the add/replace stock form.
