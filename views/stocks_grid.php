@@ -44,6 +44,6 @@
             </ul>
         </main>
         <?php include 'footer.php'; ?>
-        <script src="./scripts/stocks_grid.js"></script>
+        <script src="./scripts/stocks_grid.js?v=<?php echo filemtime(__DIR__ . '/../scripts/stocks_grid.js'); ?>"></script>
     </body>
 </html>
