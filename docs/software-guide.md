@@ -1,107 +1,228 @@
-# Software Guide
+# Stock Portfolio Tracker
 
-This guide describes how to run, configure, and maintain the Stock Portfolio Tracker.
+## Software User Guide
 
-## Requirements
+**Document identifier:** SPT-UG-001
 
-- MAMP with Apache and PHP enabled, or PHP 7.4+ with cURL.
+**Version:** 1.0
+
+**Document status:** Project guide
+
+**Intended audience:** End users, local developers, and maintainers
+
+**Last updated:** 2026-12-01
+
+This guide is organized using the structure and content areas described by IEEE Std 1063-2001, *IEEE Standard for Software User Documentation*. It is a project guide, not a claim of formal IEEE certification or conformance.
+
+## Contents
+
+1. [Introduction](#1-introduction)
+2. [System overview](#2-system-overview)
+3. [Concept of operation](#3-concept-of-operation)
+4. [Installation and configuration](#4-installation-and-configuration)
+5. [Operating procedures](#5-operating-procedures)
+6. [Pages and controls](#6-pages-and-controls)
+7. [Errors and problem resolution](#7-errors-and-problem-resolution)
+8. [Security and limitations](#8-security-and-limitations)
+9. [Software structure and maintenance](#9-software-structure-and-maintenance)
+10. [Glossary](#10-glossary)
+11. [Related information](#11-related-information)
+
+## List of figures
+
+- Figure 1. Application request and response flow
+- Figure 2. Main user journeys
+
+## 1. Introduction
+
+### 1.1 Purpose
+
+This guide explains how to install, configure, and use the Stock Portfolio Tracker, and how its main software components are organized.
+
+### 1.2 Scope
+
+The application provides a session-based watchlist of up to ten stock symbols and a details page with a historical price chart and period statistics. Market data and symbol matches come from Alpha Vantage. Chart.js renders the chart in the browser. The application does not require a database.
+
+### 1.3 Intended readers
+
+- **Watchlist users** add, replace, remove, and inspect stock symbols.
+- **Local operators** configure PHP, Apache, and API access.
+- **Maintainers** update the MVC application, browser assets, and documentation.
+
+### 1.4 Conventions
+
+UI labels appear in quotation marks. File and directory names use code formatting. Commands and configuration values are shown as code. A required setting is identified as such; optional settings are described as optional.
+
+## 2. System overview
+
+The application runs as a PHP website. The browser sends a request to the public front controller. The controller validates the request and coordinates the model and view. The model obtains and processes market data. The view returns HTML and browser assets render interactive behavior.
+
+### 2.1 Operating environment
+
+- macOS with MAMP, Apache, and PHP, or a compatible PHP and Apache installation.
+- PHP with cURL enabled.
+- Network access to Alpha Vantage and the Chart.js CDN.
 - An Alpha Vantage API key for symbol lookup and price history.
-- A network connection for Alpha Vantage and the Chart.js CDN.
 
-## Local setup with MAMP
+### 2.2 Application flow
 
-1. Place the project folder in MAMP's document root. The default macOS location is `/Applications/MAMP/htdocs/stock_ticker`.
-2. Copy `.env.example` to `.env` in the project root.
-3. Set `ALPHA_VANTAGE_API_KEY` in `.env` or in the Apache/PHP process environment.
-4. Keep `ALPHA_VANTAGE_ENABLE_INTRADAY` unset or set it to `false` for a standard API key. Set it to `true` only when the key has intraday access.
-5. Start Apache in MAMP and open `http://localhost:8888/stock_ticker/`. Use the Apache port configured in MAMP if it differs.
-
-The process environment wins when it contains a non-empty value; otherwise `app/config/config.php` reads the matching project-root `.env` entry. Never commit `.env` or put credentials in browser code. `.env.example` contains placeholders only.
-
-## User flow
+**Figure 1. Application request and response flow**
 
 ```mermaid
 flowchart TD
     Browser[Browser] --> Entry[public/index.php]
-    Entry --> Controller[app/controllers/StockController]
+    Entry --> Controller[StockController]
     Controller -->|Watchlist state| Session[(PHP session)]
-    Controller -->|Symbol and period data| Model[app/models/StockModel]
-    Model -->|Cached response| Session
-    Model -->|Cache miss| AlphaVantage[Alpha Vantage API]
-    AlphaVantage --> Model
+    Controller -->|Symbol and period request| Model[StockModel]
+    Model -->|Cached response| Controller
+    Model -->|Cache miss| Provider[Alpha Vantage API]
+    Provider --> Model
     Model --> Controller
-    Controller -->|Prepared page data| Views[app/views]
+    Controller -->|Prepared presentation data| Views[PHP views]
     Views --> Browser
-    Browser -->|Chart points| ChartJS[Chart.js]
+    Browser -->|Chart data| Chart[Chart.js]
 ```
 
-### Request lifecycle
+## 3. Concept of operation
 
-1. `public/index.php` starts the session, loads configuration, and dispatches the request to `StockController`. The project-root `index.php` forwards MAMP traffic to this public entry point.
-2. `StockController` validates request values, manages the ten-slot session watchlist, and coordinates the view and `StockModel`.
-3. `StockModel` searches for an exact symbol, requests the series needed for the selected period, caches successful responses, and calculates period statistics.
-4. The controller prepares chart and presentation data for a PHP view. Browser code in `public/assets/scripts/` renders charts and handles interactions; styles and icons are served from `public/assets/`.
+### 3.1 User journeys
 
-### Main user journeys
+**Figure 2. Main user journeys**
 
 ```mermaid
 flowchart LR
     Home[Watchlist] -->|Choose empty slot| Add[Add symbol]
-    Home -->|Replace action| Add
-    Add -->|Valid symbol| Lookup[Exact symbol lookup]
-    Lookup -->|Found| Store[Save in PHP session]
-    Store --> Home
-    Lookup -->|Error or no exact match| Error[Show actionable error]
-    Home -->|Choose filled card| Details[Stock details]
-    Details -->|Choose period| Fetch[Get matching series]
+    Home -->|Choose replace| Add
+    Add -->|Validate and look up| Lookup[Alpha Vantage symbol search]
+    Lookup -->|Exact symbol found| Save[Save to PHP session]
+    Save --> Home
+    Lookup -->|No match or provider error| Error[Display error]
+    Home -->|Open filled card| Details[Stock details]
+    Details -->|Choose a period| Fetch[Request matching price series]
     Fetch --> Details
-    Details -->|Home| Home
+    Details -->|Return home| Home
 ```
 
-## Periods and data behavior
+### 3.2 Watchlist behavior
 
-The period order is maintained once in `StockModel::TIME_FRAME_ORDER`: `1D`, `5D`, `1M`, `6M`, `YTD`, `1Y`, `5Y`, `ALL`. When intraday access is unavailable, `1D` remains in that position as a disabled Premium option. Supported periods use the corresponding daily, weekly, or monthly Alpha Vantage series. The selected range is anchored to the latest observation returned by the provider, which handles weekends, market holidays, and delayed data.
+The watchlist contains ten slots stored in the PHP session. Selecting an empty slot opens the add form. Selecting a filled card opens its details. The close control removes a stock; the replace control opens the replacement form. Add and remove operations use POST requests with session-bound CSRF tokens.
 
-The chart and statistics are computed from the same selected observations. The chart tooltip includes open, high, low, close, and volume. Chart colors are read from the CSS theme; chart sizing, point density, tick limits, and formatting values are kept in `public/assets/scripts/constants.js`.
+### 3.3 Chart periods
 
-## Project map
+The period controls appear in this order: `1D`, `5D`, `1M`, `6M`, `YTD`, `1Y`, `5Y`, `ALL`. `1D` is an intraday premium option and is disabled unless intraday access is explicitly enabled. The other periods use daily, weekly, or monthly observations as appropriate. The selected range is anchored to the latest observation returned by the provider, accounting for weekends, market holidays, and delayed data.
+
+Chart points and displayed statistics use the same selected observations. Chart tooltips show available open, high, low, close, and volume fields. Data fields unavailable from a given provider series are shown as unavailable rather than fabricated.
+
+## 4. Installation and configuration
+
+### 4.1 Local installation with MAMP
+
+1. Put the project in MAMP's document root. The default macOS location is `/Applications/MAMP/htdocs/stock_ticker`.
+2. Copy `.env.example` to `.env` in the project root.
+3. Set the required `ALPHA_VANTAGE_API_KEY` in `.env` or in the PHP/Apache process environment.
+4. Leave `ALPHA_VANTAGE_ENABLE_INTRADAY` unset or set it to `false` for a standard API key. Set it to `true` only when the account permits the intraday endpoint.
+5. Start Apache in MAMP and open `http://localhost:8888/stock_ticker/`. Use the Apache port configured in MAMP if it differs.
+
+### 4.2 Configuration precedence
+
+A non-empty server environment value takes precedence. If it is absent or empty, `app/config/config.php` reads the corresponding value from the project-root `.env` file. `.env.example` contains placeholders only. Do not commit `.env` or place credentials in browser code.
+
+| Setting | Required | Description |
+| --- | --- | --- |
+| `ALPHA_VANTAGE_API_KEY` | Yes | API credential used for server-side provider requests. |
+| `ALPHA_VANTAGE_ENABLE_INTRADAY` | No | Explicitly enables the `1D` premium intraday period when set to `true`. |
+
+## 5. Operating procedures
+
+### 5.1 Add a stock
+
+1. On the watchlist, select an empty slot.
+2. Enter the stock symbol in the add form.
+3. Select the form's submit control.
+4. If the symbol resolves to an exact provider match, the application saves it in the selected slot and returns to the watchlist. Otherwise, review the displayed error and correct the symbol or retry later.
+
+### 5.2 View stock details
+
+1. Select a filled stock card outside its close and replace controls.
+2. Review the price chart and summary statistics.
+3. Select a period to load data for that range.
+4. Use the home control to return to the watchlist.
+
+### 5.3 Replace or remove a stock
+
+- To replace a symbol, select the card's replace control, enter the new symbol, and submit.
+- To remove a symbol, select the card's close control. The application removes the entry and returns to the watchlist.
+
+## 6. Pages and controls
+
+| Page | Purpose | Main controls |
+| --- | --- | --- |
+| Watchlist | Display the ten stock slots. | Stock card, add slot, replace, remove, home/navigation. |
+| Add/replace | Enter a symbol for a selected slot. | Symbol field, submit, cancel/close. |
+| Stock details | View selected-period price chart and statistics. | Period selector, chart, home. |
+| Error | Explain a failed request or invalid action. | Error message, exit/navigation. |
+
+## 7. Errors and problem resolution
+
+| Message or symptom | Resolution |
+| --- | --- |
+| API key missing | Confirm `.env` is in the project root or set `ALPHA_VANTAGE_API_KEY` in the PHP/Apache environment. Restart Apache after changing server-level settings. |
+| Alpha Vantage rate limit | Wait for the provider's limit to reset. The application caches successful responses and spaces outbound API calls across local PHP workers. |
+| `1D` is disabled | Intraday access requires an eligible Alpha Vantage plan. Confirm account access before setting `ALPHA_VANTAGE_ENABLE_INTRADAY=true`. |
+| No exact symbol match | Check the ticker spelling and provider-supported exchange suffix. The application requires an exact match to avoid saving a different security. |
+| Chart library unavailable | Check browser network access to the Chart.js CDN and reload the details page. |
+| Watchlist resets | Watchlist state is session-based and may reset when the PHP session expires or the browser session changes. |
+
+## 8. Security and limitations
+
+The API key is used by PHP and is not sent to browser scripts. Add and remove forms use session-bound CSRF tokens. Request values are validated, and provider or user text is escaped at the HTML output boundary. Apache rules restrict direct access to application code, documentation, and local environment files.
+
+For production, configure the web document root to the project's `public/` directory, enable HTTPS, and keep `.env` outside served backups and archives. Watchlist state is not persisted in a database. Market data availability and request limits are controlled by Alpha Vantage. The application does not provide investment advice.
+
+## 9. Software structure and maintenance
+
+### 9.1 MVC project map
 
 | Path | Responsibility |
 | --- | --- |
-| `public/index.php` | Public front controller and action dispatch |
-| `index.php` | MAMP-friendly redirect to the public entry point |
-| `app/controllers/StockController.php` | Request validation, session watchlist, view preparation |
-| `app/models/StockModel.php` | API access, period mapping, caching, rate limiting, calculations |
-| `app/bootstrap.php` | Session security, application root, and HTML escaping helper |
-| `app/views/pages/` | Home grid, add form, details and error pages |
-| `app/views/partials/` | Shared head, header, and footer templates |
-| `app/config/` | Application settings, PHP constants, and environment loading |
-| `public/assets/scripts/constants.js` | Shared browser-side chart and formatting constants |
-| `public/assets/scripts/stock_details.js` | Chart rendering and tooltip/date formatting |
-| `public/assets/scripts/stocks_grid.js` | Home grid click and keyboard interactions |
-| `public/assets/scripts/add_stock.js` | Add/replace form cancellation behavior |
-| `public/assets/styles/main.css` | Theme tokens and page layouts |
+| `public/index.php` | Public front controller and request dispatch. |
+| `index.php` | MAMP-friendly redirect to the public entry point. |
+| `app/controllers/StockController.php` | Request validation, session watchlist, and view preparation. |
+| `app/models/StockModel.php` | API access, period mapping, caching, rate limiting, and calculations. |
+| `app/bootstrap.php` | Application root, session security, and HTML escaping helper. |
+| `app/views/pages/` | Watchlist, add form, details, and error pages. |
+| `app/views/partials/` | Shared head, header, and footer templates. |
+| `app/config/` | Application configuration and PHP constants. |
+| `public/assets/scripts/constants.js` | Shared browser-side chart and formatting constants. |
+| `public/assets/scripts/` | Browser interactions and chart rendering. |
+| `public/assets/styles/main.css` | Theme tokens and page layouts. |
+| `docs/` | User and software documentation. |
 
-## Maintenance conventions
+### 9.2 Maintenance conventions
 
-- Keep the existing palette in the `:root` CSS variables in `public/assets/styles/main.css`; use those variables in components and scripts.
-- Keep JavaScript numeric settings and shared browser labels in `public/assets/scripts/constants.js`; load it before scripts that consume it.
-- Keep period order and provider-specific period mapping in `StockModel` so the page and data request stay aligned.
-- Use `const` by default and `let` only for values that are reassigned. Avoid `var`.
-- Use CSS Grid or normal flow for layouts. Do not introduce Flexbox.
-- Keep routing in the public front controller, request orchestration in controllers, data/provider rules in models, and output in views. Escape all user/provider text at the HTML boundary with `e()`.
-- Keep local secrets out of version control and outside the public asset directory.
+- Preserve the existing palette in the `:root` CSS variables in `public/assets/styles/main.css` and reuse those variables.
+- Keep JavaScript numeric settings and shared browser labels in `public/assets/scripts/constants.js`.
+- Keep period order and provider-specific period mapping in `StockModel`.
+- Use `const` by default and `let` for reassigned values. Do not use `var`.
+- Use CSS Grid or normal document flow for layout; do not introduce Flexbox.
+- Keep dispatch in the public front controller, request orchestration in controllers, provider and data rules in models, and output in views.
+- Escape dynamic HTML using `e()` at the output boundary.
+- Keep local credentials out of version control and outside public assets.
 
-## Troubleshooting
+## 10. Glossary
 
-| Symptom | Check |
+| Term | Definition |
 | --- | --- |
-| API key missing | Confirm `.env` is in the project root or set `ALPHA_VANTAGE_API_KEY` in Apache's environment. Restart Apache after changing server-level environment settings. |
-| Rate limit message | Alpha Vantage enforces account limits. Successful responses are cached for a session and outbound requests are spaced across local PHP workers. Wait for the provider limit to reset before retrying. |
-| `1D` is disabled | Intraday is a premium endpoint. Confirm account access before setting `ALPHA_VANTAGE_ENABLE_INTRADAY=true`. |
-| Chart library unavailable | Check the browser's network access to the Chart.js CDN, then refresh. |
-| Watchlist resets | The current watchlist is session-based; it is not persisted to a database and may reset when the PHP session expires or the browser session changes. |
+| API | Application programming interface used by the server to request provider data. |
+| CSRF token | Session-bound value used to verify that a form submission originated from the application. |
+| Front controller | Public entry point that dispatches incoming web requests. |
+| Intraday | Price observations recorded within a trading day. |
+| MVC | Model–View–Controller separation of data/provider logic, presentation, and request coordination. |
+| Period | User-selected time range displayed by the chart. |
+| Session | Server-managed state associated with a browser session. |
 
-## Security and scope
+## 11. Related information
 
-The application makes server-side requests to Alpha Vantage so the API key is not sent to the browser. Add and remove forms use session-bound CSRF tokens; output from the provider and request data is escaped at the HTML boundary. Apache rules deny direct access to `app/`, `docs/`, and local environment files. For production, set the web document root directly to the project's `public/` directory, configure HTTPS, and keep `.env` outside any served backup or archive. This project is a watchlist and charting tool, not investment advice.
+1. IEEE, *IEEE Standard for Software User Documentation*, IEEE Std 1063-2001. [IEEE Xplore record](https://ieeexplore.ieee.org/document/974401).
+2. Alpha Vantage, *API Documentation*. [https://www.alphavantage.co/documentation/](https://www.alphavantage.co/documentation/).
+3. Chart.js, *Documentation*. [https://www.chartjs.org/docs/](https://www.chartjs.org/docs/).
