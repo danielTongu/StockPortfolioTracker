@@ -1,7 +1,54 @@
-.DS_Store
-# Keep local secrets out of Git while allowing a safe template to be committed.
+# Local environment and secrets. Keep only the safe template shareable.
 .env
 .env.*
 !.env.example
-nbproject/private/
+config.local.php
+
+# IDEs and editor workspace state.
+.idea/
+.vscode/
+.fleet/
+.zed/
+.project
+.buildpath
+.settings/
+*.swp
+*.swo
+*.swn
+*~
+*.sublime-workspace
+
+# Operating system metadata.
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Thumbs.db:encryptable
+Desktop.ini
+
+# PHP and JavaScript dependencies (lockfiles remain tracked for reproducible installs).
+/vendor/
+/node_modules/
+
+# Test, coverage, and static-analysis output.
+/coverage/
+/.phpunit.cache/
+/.phpunit.result.cache
+/.php-cs-fixer.cache
+/.phpstan/
+/.cache/
+
+# Logs, temporary files, and generated runtime data.
 *.log
+*.log.*
+/logs/
+/tmp/
+/temp/
+/cache/
+*.tmp
+*.temp
+*.pid
+
+# Local NetBeans user state; shared project metadata remains versioned.
+/nbproject/private/
