@@ -1,5 +1,7 @@
 .DS_Store
+# Keep local secrets out of Git while allowing a safe template to be committed.
 .env
 .env.*
+!.env.example
 nbproject/private/
 *.log
