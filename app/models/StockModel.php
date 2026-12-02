@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 // models/StockModel.php
 
 /**
@@ -9,7 +11,7 @@ class StockModel {
     /**
      * @var string API key for Alpha Vantage.
      */
-    private $apiKey;
+    private string $apiKey;
 
     /**
      * Minimum delay between requests made by this PHP process, in microseconds.
@@ -17,42 +19,35 @@ class StockModel {
      *
      * @var int
      */
-    private $minimumRequestInterval = 1100000;
+    private int $minimumRequestInterval = APP_MIN_API_REQUEST_INTERVAL_US;
 
     /** @var bool Whether premium intraday requests are explicitly enabled. */
-    private $intradayEnabled = false;
+    private bool $intradayEnabled;
 
     /**
      * @var string Base URL for the Alpha Vantage API.
      */
-    private $baseUrl = "https://www.alphavantage.co/query";
+    private string $baseUrl = 'https://www.alphavantage.co/query';
 
-    /**
-     * Array of available time frames.
-     *
-     * @var array
-     */
-    public static $availableTimeFrames = ['5D', '1M', '6M', 'YTD', '1Y', '5Y', 'ALL'];
+    private const INTRADAY_TIME_FRAME = '1D';
+    private const TIME_FRAME_ORDER = [self::INTRADAY_TIME_FRAME, '5D', '1M', '6M', 'YTD', '1Y', '5Y', 'ALL'];
 
-    /**
-     * Constructor loads the API key from configuration.
-     */
-    public function __construct() {
-        $config = require 'config.php';
-        $this->apiKey = $config['API_KEY'];
-        $this->intradayEnabled = !empty($config['ENABLE_INTRADAY']);
+    /** Build the provider model with values supplied by the application config. */
+    public function __construct(string $apiKey, bool $intradayEnabled = false) {
+        $this->apiKey = trim($apiKey);
+        $this->intradayEnabled = $intradayEnabled;
     }
 
-    /** Return the periods supported by this configuration. */
-    public function getAvailableTimeFrames() {
-        $timeFrames = self::$availableTimeFrames;
-        if ($this->intradayEnabled) {
-            array_unshift($timeFrames, '1D');
-        }
-        return $timeFrames;
+    /** Return all periods in display order, including unavailable options. */
+    public function getTimeFrameOrder(): array {
+        return self::TIME_FRAME_ORDER;
     }
 
-    public function isIntradayEnabled() {
+    public function getIntradayTimeFrame(): string {
+        return self::INTRADAY_TIME_FRAME;
+    }
+
+    public function isIntradayEnabled(): bool {
         return $this->intradayEnabled;
     }
 
@@ -64,11 +59,11 @@ class StockModel {
      * @return array Stock data including various statistics.
      * @throws Exception If the data cannot be fetched.
      */
-    public function fetchStockData($symbol, $timeFrame = '5D') {
+    public function fetchStockData(string $symbol, string $timeFrame = APP_DEFAULT_TIME_FRAME): array {
         if ($this->apiKey === '') {
             throw new Exception('Set ALPHA_VANTAGE_API_KEY in your server environment or project .env file.');
         }
-        if ($timeFrame === '1D' && !$this->intradayEnabled) {
+        if ($timeFrame === self::INTRADAY_TIME_FRAME && !$this->intradayEnabled) {
             throw new Exception('Intraday charts require a premium Alpha Vantage plan. Choose 5D or a longer period, or enable intraday access in your environment settings.');
         }
 
@@ -89,8 +84,6 @@ class StockModel {
         $params = $this->getTimeFrameParams($timeFrame);
         $endpoint = $params['endpoint'];
         $interval = $params['interval'];
-        $timeUnit = $params['timeUnit'];
-        $ticks = $params['ticks'];
 
         // Free plans support compact daily data and the core weekly/monthly
         // endpoints. Full daily history, adjusted daily, and intraday are not
@@ -109,17 +102,14 @@ class StockModel {
         $url = $this->baseUrl . '?' . http_build_query($query);
 
         $cacheKey = strtoupper($symbol) . ':' . $endpoint . ':' . $interval;
-        $data = $this->cachedApiRequest($url, 'series:' . $cacheKey, 900);
+        $data = $this->cachedApiRequest($url, 'series:' . $cacheKey, APP_API_SERIES_CACHE_TTL);
 
         // Map endpoint to the time series key.
         $timeSeriesKeyMap = [
             'TIME_SERIES_INTRADAY' => "Time Series ({$interval})",
             'TIME_SERIES_DAILY' => 'Time Series (Daily)',
-            'TIME_SERIES_DAILY_ADJUSTED' => 'Time Series (Daily)',
             'TIME_SERIES_WEEKLY' => 'Weekly Time Series',
-            'TIME_SERIES_WEEKLY_ADJUSTED' => 'Weekly Adjusted Time Series',
             'TIME_SERIES_MONTHLY' => 'Monthly Time Series',
-            'TIME_SERIES_MONTHLY_ADJUSTED' => 'Monthly Adjusted Time Series',
         ];
         
         $timeSeriesKey = $timeSeriesKeyMap[$endpoint];
@@ -162,8 +152,11 @@ class StockModel {
         $latestDate = end($dates);
         $latestData = $timeSeries[$latestDate];
         $changePercent = $this->calculatePercentageChange($timeSeries, $dates);
-        $latestPrice = floatval($latestData['4. close']);
-        // The final result as an array:
+        if (!isset($latestData['4. close'])) {
+            throw new Exception('Alpha Vantage returned a price series without a closing price.');
+        }
+        $latestPrice = (float) $latestData['4. close'];
+
         return [
             'symbol'           => $symbol,
             'name'             => $name,
@@ -174,9 +167,6 @@ class StockModel {
             'changePercent'    => $changePercent,
             'dates'            => $dates,
             'timeSeries'       => $timeSeries,
-            'timeUnit'         => $timeUnit,
-            'ticks'            => $ticks,
-            'volumeKey'        => $volumeKey,
             'previousClose'    => $stats['previousClose'],
             'openPrice'        => $stats['openPrice'],
             'volume'           => $stats['volume'],
@@ -195,7 +185,7 @@ class StockModel {
      * @return string The response.
      * @throws Exception If a cURL error occurs.
      */
-    private function curlGet($url) {
+    private function curlGet(string $url): string {
         // Enforce the provider's per-second limit across separate PHP requests
         // and concurrent MAMP workers, not only within one page load.
         $lockPath = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . '/stock-ticker-av-' . hash('sha256', $this->apiKey) . '.lock';
@@ -203,7 +193,10 @@ class StockModel {
         if ($lock === false) {
             throw new Exception('Could not prepare the Alpha Vantage request limiter.');
         }
-        flock($lock, LOCK_EX);
+        if (!flock($lock, LOCK_EX)) {
+            fclose($lock);
+            throw new Exception('Could not lock the Alpha Vantage request limiter.');
+        }
         rewind($lock);
         $lastRequestAt = (float) stream_get_contents($lock);
         $remainingDelay = ($this->minimumRequestInterval / 1000000) - (microtime(true) - $lastRequestAt);
@@ -218,12 +211,15 @@ class StockModel {
         fclose($lock);
 
         $ch = curl_init();
+        if ($ch === false) {
+            throw new Exception('Could not initialize an Alpha Vantage request.');
+        }
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
         curl_setopt($ch, CURLOPT_TIMEOUT, 20);
         $output = curl_exec($ch);
-        if (curl_errno($ch)) {
+        if ($output === false || curl_errno($ch)) {
             $error = curl_error($ch);
             curl_close($ch);
             throw new Exception('Could not reach Alpha Vantage: ' . $error);
@@ -242,28 +238,36 @@ class StockModel {
      * @param string $query The stock symbol query.
      * @return array|null An array with 'symbol' and 'name', or null if not found.
      */
-    private function searchSymbol($query) {
+    private function searchSymbol(string $query): ?array {
         $url = $this->baseUrl . '?' . http_build_query([
             'function' => 'SYMBOL_SEARCH',
             'keywords' => $query,
             'apikey' => $this->apiKey,
         ]);
-        $data = $this->cachedApiRequest($url, 'search:' . strtoupper($query), 86400);
-        if (!isset($data['bestMatches']) || count($data['bestMatches']) == 0) {
+        $data = $this->cachedApiRequest($url, 'search:' . strtoupper($query), APP_API_SEARCH_CACHE_TTL);
+        if (!isset($data['bestMatches']) || !is_array($data['bestMatches'])) {
+            return null;
+        }
+
+        $matches = array_values(array_filter($data['bestMatches'], function ($candidate) {
+            return is_array($candidate)
+                && isset($candidate['1. symbol'], $candidate['2. name']);
+        }));
+        if ($matches === []) {
             return null;
         }
         
         // Prefer an exact symbol match; search ranking may put a related
         // ticker ahead of the requested one (for example AUGC before AUG).
         $match = null;
-        foreach ($data['bestMatches'] as $candidate) {
+        foreach ($matches as $candidate) {
             if (isset($candidate['1. symbol']) && strcasecmp($candidate['1. symbol'], $query) === 0) {
                 $match = $candidate;
                 break;
             }
         }
         if ($match === null) {
-            $match = $data['bestMatches'][0];
+            $match = $matches[0];
         }
         return [
             'symbol' => $match['1. symbol'],
@@ -272,7 +276,7 @@ class StockModel {
     }
 
     /** Fetch/cache successful JSON responses for this visitor's session. */
-    private function cachedApiRequest($url, $cacheKey, $ttl) {
+    private function cachedApiRequest(string $url, string $cacheKey, int $ttl): array {
         if (!isset($_SESSION['stock_api_cache']) || !is_array($_SESSION['stock_api_cache'])) {
             $_SESSION['stock_api_cache'] = [];
         }
@@ -297,7 +301,7 @@ class StockModel {
             }
         }
 
-        if (count($_SESSION['stock_api_cache']) >= 30) {
+        if (count($_SESSION['stock_api_cache']) >= APP_API_CACHE_MAX_ENTRIES) {
             array_shift($_SESSION['stock_api_cache']);
         }
         $_SESSION['stock_api_cache'][$cacheKey] = [
@@ -311,65 +315,37 @@ class StockModel {
      * Returns API parameters based on the selected time frame.
      *
      * @param string $timeFrame The selected time frame.
-     * @return array Parameters including endpoint, interval, timeUnit, and ticks.
+     * @return array Provider endpoint, interval, and cadence label.
      * @throws Exception If the time frame is invalid.
      */
-    private function getTimeFrameParams($timeFrame = '5D') {
+    private function getTimeFrameParams(string $timeFrame = APP_DEFAULT_TIME_FRAME): array {
         // Default parameters.
         $params = [
             'endpoint' => 'TIME_SERIES_DAILY',
             'interval' => '',
-            'timeUnit' => 'day',
-            'ticks'    => 10,
             'seriesLabel' => 'Daily close'
         ];
-        
+
         switch ($timeFrame) {
-            case '1D':
+            case self::INTRADAY_TIME_FRAME:
                 $params['endpoint'] = 'TIME_SERIES_INTRADAY';
                 $params['interval'] = '15min';
-                $params['timeUnit'] = 'hour';
-                $params['ticks']    = 8;
                 $params['seriesLabel'] = '15 minute bars';
                 break;
             case '5D':
-                $params['endpoint'] = 'TIME_SERIES_DAILY';
-                $params['timeUnit'] = 'day';
-                $params['ticks']    = 5;
-                break;
             case '1M':
                 $params['endpoint'] = 'TIME_SERIES_DAILY';
-                $params['timeUnit'] = 'day';
-                $params['ticks']    = 10;
+                $params['seriesLabel'] = 'Daily close';
                 break;
             case '6M':
-                $params['endpoint'] = 'TIME_SERIES_WEEKLY';
-                $params['timeUnit'] = 'month';
-                $params['ticks']    = 6;
-                $params['seriesLabel'] = 'Weekly close';
-                break;
             case 'YTD':
-                $params['endpoint'] = 'TIME_SERIES_WEEKLY';
-                $params['timeUnit'] = 'month';
-                $params['ticks']    = (int) date("n"); // Months since beginning of year.
-                $params['seriesLabel'] = 'Weekly close';
-                break;
             case '1Y':
-                $params['endpoint'] = 'TIME_SERIES_WEEKLY';
-                $params['timeUnit'] = 'month';
-                $params['ticks']    = 12;
-                $params['seriesLabel'] = 'Weekly close';
-                break;
             case '5Y':
                 $params['endpoint'] = 'TIME_SERIES_WEEKLY';
-                $params['timeUnit'] = 'year';
-                $params['ticks']    = 5;
                 $params['seriesLabel'] = 'Weekly close';
                 break;
             case 'ALL':
                 $params['endpoint'] = 'TIME_SERIES_MONTHLY';
-                $params['timeUnit'] = 'year';
-                $params['ticks']    = 20;
                 $params['seriesLabel'] = 'Monthly close';
                 break;
             default:
@@ -378,9 +354,9 @@ class StockModel {
         return $params;
     }
 
-    private function getRangeLabel($timeFrame) {
+    private function getRangeLabel(string $timeFrame): string {
         $labels = [
-            '1D' => 'Today',
+            self::INTRADAY_TIME_FRAME => 'Today',
             '5D' => '5 trading days',
             '1M' => '1 month',
             '6M' => '6 months',
@@ -399,7 +375,7 @@ class StockModel {
      * @param string $timeFrame The selected time frame.
      * @return array Filtered dates.
      */
-    private function getChartDates($allDates, $timeFrame) {
+    private function getChartDates(array $allDates, string $timeFrame): array {
         if (empty($allDates)) {
             return [];
         }
@@ -410,7 +386,7 @@ class StockModel {
         $latestDate = new DateTimeImmutable($allDates[0]);
         $startDate = null;
         switch ($timeFrame) {
-            case '1D':
+            case self::INTRADAY_TIME_FRAME:
                 // Show the latest available session (one calendar day),
                 // anchored to market data rather than the server's clock.
                 $startDate = $latestDate->setTime(0, 0);
@@ -452,7 +428,7 @@ class StockModel {
     }
 
     /** Calculate statistics that match the selected period and source cadence. */
-    private function computeDetailedStats($timeSeries, $allDates, $dates, $volumeKey) {
+    private function computeDetailedStats(array $timeSeries, array $allDates, array $dates, string $volumeKey): array {
         if (empty($dates)) {
             throw new Exception('No observations are available for the selected period.');
         }
@@ -500,7 +476,7 @@ class StockModel {
      * @param array $dates Array of dates.
      * @return float Percentage change.
      */
-    private function calculatePercentageChange($timeSeries, $dates) {
+    private function calculatePercentageChange(array $timeSeries, array $dates): float {
         if (count($dates) < 2) {
             return 0;
         }
@@ -509,8 +485,14 @@ class StockModel {
         if (!isset($timeSeries[$firstDate]) || !isset($timeSeries[$lastDate])) {
             return 0;
         }
-        $firstPrice = floatval($timeSeries[$firstDate]['4. close']);
-        $lastPrice = floatval($timeSeries[$lastDate]['4. close']);
+        if (!isset($timeSeries[$firstDate]['4. close'], $timeSeries[$lastDate]['4. close'])) {
+            return 0;
+        }
+        $firstPrice = (float) $timeSeries[$firstDate]['4. close'];
+        $lastPrice = (float) $timeSeries[$lastDate]['4. close'];
+        if ($firstPrice === 0.0) {
+            return 0;
+        }
         return (($lastPrice - $firstPrice) / $firstPrice) * 100;
     }
 }

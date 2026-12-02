@@ -1,0 +1,12 @@
+Options -Indexes
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "^(\.env|\.env\..*|\.gitignore|\.htaccess)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?:app|docs|\.git)(?:/|$) - [F,L]
+</IfModule>
