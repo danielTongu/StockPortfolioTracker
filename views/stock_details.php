@@ -88,6 +88,6 @@ $latestDateLabel = preg_match('/^\d{4}-\d{2}$/', $stockData['latestDate'])
         </main>
         <?php include 'footer.php'; ?>
         <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-        <script src="./scripts/stock_details.js"></script>
+        <script src="./scripts/stock_details.js?v=<?php echo filemtime(__DIR__ . '/../scripts/stock_details.js'); ?>"></script>
     </body>
 </html>
