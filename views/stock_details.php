@@ -18,7 +18,7 @@ $latestDateLabel = preg_match('/^\d{4}-\d{2}$/', $stockData['latestDate'])
     <body class="details-page">
         <?php include 'header.php'; ?>
         <main>
-            <section id="stock-details" aria-labelledby="details-heading">
+            <div id="stock-details">
                 <div class="details-heading">
                     <div class="details-heading-copy">
                         <p class="eyebrow">Stock overview</p>
@@ -84,7 +84,7 @@ $latestDateLabel = preg_match('/^\d{4}-\d{2}$/', $stockData['latestDate'])
                         <div class="stat-card"><dt>Period low / high</dt><dd><?php echo $rangeText; ?></dd></div>
                     </dl>
                 </section>
-            </section>
+            </div>
         </main>
         <?php include 'footer.php'; ?>
         <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
