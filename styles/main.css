@@ -425,11 +425,11 @@ main {
 /* Stock details refresh */
 .details-page {
     min-width: 0;
-    --details-surface: #252b35;
-    --details-surface-raised: #1d232c;
-    --details-border: rgba(190, 204, 224, 0.12);
-    --details-muted: #9da8b8;
-    --details-accent: #51c9a5;
+    --details-surface: var(--card-bg);
+    --details-surface-raised: var(--header-bg);
+    --details-border: rgba(224, 224, 224, 0.12);
+    --details-muted: var(--secondary-text-color);
+    --details-accent: var(--increase-color);
 }
 
 .details-page main {
@@ -452,7 +452,7 @@ main {
     padding: 1.5rem 1.75rem;
     border: 1px solid var(--details-border);
     border-radius: 16px;
-    background: linear-gradient(135deg, #29313e, #202630);
+    background: linear-gradient(135deg, var(--header-bg), var(--card-bg));
 }
 
 .eyebrow {
@@ -505,16 +505,16 @@ main {
 }
 
 .price-change.positive { color: var(--details-accent); }
-.price-change.negative { color: #f47773; }
+.price-change.negative { color: var(--decrease-color); }
 .price-change.neutral { color: var(--details-muted); }
 
 .details-notice {
     margin: 0 0 1rem;
     padding: 0.85rem 1rem;
-    border: 1px solid rgba(245, 190, 90, 0.3);
+    border: 1px solid rgba(154, 125, 10, 0.5);
     border-radius: 10px;
-    background: rgba(245, 190, 90, 0.08);
-    color: #f2d39a;
+    background: rgba(154, 125, 10, 0.12);
+    color: var(--text-color);
 }
 
 .period-nav {
@@ -544,9 +544,9 @@ main {
 
 .period-option:hover,
 .period-option.active {
-    border-color: rgba(81, 201, 165, 0.55);
-    background: rgba(81, 201, 165, 0.12);
-    color: #8be1c7;
+    border-color: var(--higlight-button);
+    background: var(--card-bg-highlight);
+    color: var(--text-color);
 }
 
 .period-option.disabled {

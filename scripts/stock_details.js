@@ -22,8 +22,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     var isNegative = Number(chartData.changePercent) < 0;
-    var stroke = isNegative ? '#f47773' : '#51c9a5';
-    var fill = isNegative ? 'rgba(244, 119, 115, 0.12)' : 'rgba(81, 201, 165, 0.12)';
+    var stroke = isNegative ? '#f40a06' : '#4caf50';
+    var fill = isNegative ? 'rgba(244, 10, 6, 0.12)' : 'rgba(76, 175, 80, 0.12)';
     var points = chartData.dates.map(function (date, index) {
         return {x: date, y: Number(chartData.prices[index])};
     });
@@ -52,7 +52,12 @@ document.addEventListener('DOMContentLoaded', function () {
             plugins: {
                 legend: {display: false},
                 tooltip: {
+                    backgroundColor: '#2a2a2a',
+                    borderColor: stroke,
+                    borderWidth: 1,
                     displayColors: false,
+                    titleColor: '#e0e0e0',
+                    bodyColor: '#e0e0e0',
                     callbacks: {
                         title: function (items) {
                             return items.length ? items[0].label : '';
@@ -75,7 +80,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     type: 'category',
                     grid: {display: false},
                     ticks: {
-                        color: '#9da8b8',
+                        color: '#909090',
                         maxTicksLimit: Number(chartData.ticks) || 8,
                         maxRotation: 0,
                         callback: function (value) {
@@ -87,9 +92,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 },
                 y: {
                     position: 'right',
-                    grid: {color: 'rgba(157, 168, 184, 0.12)'},
+                    grid: {color: 'rgba(224, 224, 224, 0.12)'},
                     ticks: {
-                        color: '#9da8b8',
+                        color: '#909090',
                         maxTicksLimit: 6,
                         callback: function (value) { return formatPrice(value); },
                     },
