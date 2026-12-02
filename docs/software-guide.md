@@ -4,7 +4,7 @@
 
 **Document identifier:** SPT-UG-001
 
-**Version:** 1.0
+**Version:** 1.1
 
 **Document status:** Project guide
 
@@ -60,7 +60,7 @@ The application runs as a PHP website. The browser sends a request to the public
 ### 2.1 Operating environment
 
 - macOS with MAMP, Apache, and PHP, or a compatible PHP and Apache installation.
-- PHP with cURL enabled.
+- PHP 7.4 or later with cURL enabled.
 - Network access to Alpha Vantage and the Chart.js CDN.
 - An Alpha Vantage API key for symbol lookup and price history.
 
@@ -208,6 +208,18 @@ For production, configure the web document root to the project's `public/` direc
 - Keep dispatch in the public front controller, request orchestration in controllers, provider and data rules in models, and output in views.
 - Escape dynamic HTML using `e()` at the output boundary.
 - Keep local credentials out of version control and outside public assets.
+
+### 9.3 Source checks
+
+Run these checks after changing application code:
+
+```sh
+find app public -name '*.php' -exec php -l {} \;
+for file in public/assets/scripts/*.js; do node --check "$file"; done
+git diff --check
+```
+
+The repository does not currently define an automated test suite. These commands check PHP and JavaScript syntax and whitespace; they do not exercise provider responses or browser behavior.
 
 ## 10. Glossary
 

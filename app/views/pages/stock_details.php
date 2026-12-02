@@ -63,12 +63,46 @@
                         <span class="cadence-tag"><?php echo e($stockData['seriesLabel']); ?></span>
                     </div>
                     <dl class="stats-grid">
-                        <div class="stat-card"><dt><?php echo e($previousCloseLabel); ?></dt><dd><?php echo $stockData['previousClose'] !== null ? number_format($stockData['previousClose'], 2) : 'Unavailable'; ?></dd></div>
-                        <div class="stat-card"><dt>Latest open</dt><dd><?php echo $stockData['openPrice'] !== null ? number_format($stockData['openPrice'], 2) : 'Unavailable'; ?></dd></div>
-                        <div class="stat-card"><dt>Latest bar range</dt><dd><?php echo $latestBarRange; ?></dd></div>
-                        <div class="stat-card"><dt>Latest bar volume</dt><dd><?php echo $stockData['volume'] !== null ? number_format($stockData['volume']) : 'Unavailable'; ?></dd></div>
-                        <div class="stat-card"><dt>Average bar volume</dt><dd><?php echo $stockData['avgVolume'] !== null ? number_format($stockData['avgVolume']) : 'Unavailable'; ?></dd></div>
-                        <div class="stat-card"><dt>Period low / high</dt><dd><?php echo $rangeText; ?></dd></div>
+                        <div class="stat-card">
+                            <dt><?php echo e($previousCloseLabel); ?></dt>
+                            <dd>
+                                <?php echo $stockData['previousClose'] !== null
+                                    ? number_format($stockData['previousClose'], 2)
+                                    : 'Unavailable'; ?>
+                            </dd>
+                        </div>
+                        <div class="stat-card">
+                            <dt>Latest open</dt>
+                            <dd>
+                                <?php echo $stockData['openPrice'] !== null
+                                    ? number_format($stockData['openPrice'], 2)
+                                    : 'Unavailable'; ?>
+                            </dd>
+                        </div>
+                        <div class="stat-card">
+                            <dt>Latest bar range</dt>
+                            <dd><?php echo e($latestBarRange); ?></dd>
+                        </div>
+                        <div class="stat-card">
+                            <dt>Latest bar volume</dt>
+                            <dd>
+                                <?php echo $stockData['volume'] !== null
+                                    ? number_format($stockData['volume'])
+                                    : 'Unavailable'; ?>
+                            </dd>
+                        </div>
+                        <div class="stat-card">
+                            <dt>Average bar volume</dt>
+                            <dd>
+                                <?php echo $stockData['avgVolume'] !== null
+                                    ? number_format($stockData['avgVolume'])
+                                    : 'Unavailable'; ?>
+                            </dd>
+                        </div>
+                        <div class="stat-card">
+                            <dt>Period low / high</dt>
+                            <dd><?php echo e($rangeText); ?></dd>
+                        </div>
                     </dl>
                 </section>
             </div>

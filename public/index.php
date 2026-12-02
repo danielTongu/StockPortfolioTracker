@@ -16,6 +16,7 @@ $controller = new StockController(new StockModel($config['apiKey'], $config['int
 $action = isset($_GET['action']) && is_string($_GET['action']) ? $_GET['action'] : 'index';
 $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
+// Keep HTTP method checks and action dispatch at the public application boundary.
 switch ($action) {
     case 'index':
         if ($requestMethod !== 'GET') {

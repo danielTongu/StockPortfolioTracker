@@ -4,6 +4,7 @@ declare(strict_types=1);
 $projectEnvironment = [];
 $environmentFile = APP_ROOT . '/.env';
 
+// Read the small project-local .env file without replacing process variables.
 if (is_readable($environmentFile)) {
     foreach (file($environmentFile, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
         $line = trim($line);
@@ -28,6 +29,7 @@ if (is_readable($environmentFile)) {
 }
 
 $environmentApiKey = getenv('ALPHA_VANTAGE_API_KEY');
+// A non-empty server-provided value takes precedence over the local file.
 $apiKey = is_string($environmentApiKey) && trim($environmentApiKey) !== ''
     ? trim($environmentApiKey)
     : trim($projectEnvironment['ALPHA_VANTAGE_API_KEY'] ?? '');

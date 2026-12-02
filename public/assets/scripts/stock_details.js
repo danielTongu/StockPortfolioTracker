@@ -1,7 +1,10 @@
+/** Render the selected period and derive chart colors from the shared CSS theme. */
 document.addEventListener('DOMContentLoaded', function () {
     const constants = window.STOCK_TICKER_CONSTANTS;
     const canvas = document.getElementById('stockChart');
-    if (!canvas) return;
+    if (!canvas) {
+        return;
+    }
 
     if (typeof Chart === 'undefined') {
         showChartMessage(canvas, 'The chart library could not load. Check your connection and refresh.');
@@ -98,7 +101,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     ticks: {
                         color: theme.muted,
                         maxTicksLimit: constants.chart.yTickLimit,
-                        callback: function (value) { return formatPrice(value); },
+                        callback: function (value) {
+                            return formatPrice(value);
+                        },
                     },
                     border: {display: false},
                 },
@@ -115,7 +120,9 @@ function showChartMessage(canvas, message) {
 }
 
 function formatPrice(value) {
-    if (value === null || value === undefined || value === '') return 'Unavailable';
+    if (value === null || value === undefined || value === '') {
+        return 'Unavailable';
+    }
     const number = Number(value);
     const digits = window.STOCK_TICKER_CONSTANTS.formatting.priceFractionDigits;
     return Number.isFinite(number)
@@ -125,11 +132,16 @@ function formatPrice(value) {
 
 function formatVolume(value) {
     const number = Number(value);
-    return value === null || !Number.isFinite(number) ? 'Unavailable' : number.toLocaleString();
+    return value === null || !Number.isFinite(number)
+        ? 'Unavailable'
+        : number.toLocaleString();
 }
 
+/** Format ISO date labels without relying on browser-specific date parsing. */
 function formatDateLabel(value, period, intradayPeriod) {
-    if (!value) return '';
+    if (!value) {
+        return '';
+    }
 
     const constants = window.STOCK_TICKER_CONSTANTS;
     const indexes = constants.formatting.dateParts;
@@ -170,7 +182,9 @@ function colorWithOpacity(color, opacity) {
     const formatting = window.STOCK_TICKER_CONSTANTS.formatting;
     let value = color.replace('#', '');
     if (value.length === formatting.shortHexLength) {
-        value = value.split('').map(function (digit) { return digit + digit; }).join('');
+        value = value.split('').map(function (digit) {
+            return digit + digit;
+        }).join('');
     }
     const pairLength = formatting.hexPairLength;
     const red = parseInt(value.slice(0, pairLength), formatting.hexRadix);

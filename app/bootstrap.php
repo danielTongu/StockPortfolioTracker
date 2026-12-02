@@ -5,6 +5,7 @@ define('APP_ROOT', dirname(__DIR__));
 
 require_once APP_ROOT . '/app/config/constants.php';
 
+/** Escape dynamic values before including them in HTML output. */
 function e($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -16,6 +17,7 @@ function startAppSession(): void
         return;
     }
 
+    // Bind the session cookie to this application path and deny JavaScript access.
     ini_set('session.use_strict_mode', '1');
     $cookiePath = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/');
     session_set_cookie_params([

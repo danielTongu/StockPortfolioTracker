@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const grid = document.getElementById('stocks-grid');
     if (!grid) return;
 
+    // Delegate events so card actions keep working without per-card listeners.
     function openSlot(slot) {
         window.location.href = 'index.php?action=add&slot=' + encodeURIComponent(slot.dataset.slotId);
     }

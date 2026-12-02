@@ -36,6 +36,7 @@ final class StockController
         include APP_ROOT . '/app/views/pages/stocks_grid.php';
     }
 
+    /** Validate the request, load one period of data, and render its detail page. */
     public function view(
         ?string $symbol,
         string $timeFrame = APP_DEFAULT_TIME_FRAME,
@@ -91,6 +92,7 @@ final class StockController
         }
     }
 
+    /** Render the add or replace form for a validated watchlist slot. */
     public function showAddForm(?int $slot = null): void
     {
         if (!$this->isValidSlot($slot)) {
@@ -106,6 +108,7 @@ final class StockController
         include APP_ROOT . '/app/views/pages/add_stock.php';
     }
 
+    /** Validate and save a symbol, then redirect to the watchlist. */
     public function add(array $data, ?int $slot): void
     {
         if (!$this->isValidSlot($slot)) {
@@ -113,7 +116,10 @@ final class StockController
             return;
         }
 
-        if (!$this->isValidCsrfToken($data['csrf_token'] ?? null)) {
+        $token = isset($data['csrf_token']) && is_string($data['csrf_token'])
+            ? $data['csrf_token']
+            : null;
+        if (!$this->isValidCsrfToken($token)) {
             $this->renderError('Form expired', 'Return to the watchlist and try again.', 403);
             return;
         }
@@ -147,6 +153,7 @@ final class StockController
         }
     }
 
+    /** Remove a watchlist entry after validating its slot and CSRF token. */
     public function remove(?int $slot, string $token): void
     {
         if (!$this->isValidSlot($slot)) {
@@ -215,9 +222,10 @@ final class StockController
         return $slot !== null && $slot >= 0 && $slot < APP_STOCK_SLOT_COUNT;
     }
 
-    private function isValidCsrfToken($token): bool
+    /** Validate untrusted form input against the current session token. */
+    private function isValidCsrfToken(?string $token): bool
     {
-        return is_string($token)
+        return $token !== null
             && isset($_SESSION['csrf_token'])
             && hash_equals($_SESSION['csrf_token'], $token);
     }

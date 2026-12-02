@@ -1,4 +1,4 @@
-/** Shared front-end values for chart rendering and labels. */
+/** Shared chart sizing, axis, and formatting values used by the details page. */
 window.STOCK_TICKER_CONSTANTS = Object.freeze({
     chart: Object.freeze({
         borderWidth: 2,
@@ -26,7 +26,15 @@ window.STOCK_TICKER_CONSTANTS = Object.freeze({
     }),
     formatting: Object.freeze({
         priceFractionDigits: 2,
-        dateParts: Object.freeze({day: 2, month: 1, hour: 3, minute: 4, yearMonthMinimum: 2, dateMinimum: 3, timeMinimum: 5}),
+        dateParts: Object.freeze({
+            day: 2,
+            month: 1,
+            hour: 3,
+            minute: 4,
+            yearMonthMinimum: 2,
+            dateMinimum: 3,
+            timeMinimum: 5,
+        }),
         noonHour: 12,
         hoursPerClock: 12,
         startOfHour: '00',
