@@ -3,27 +3,28 @@ document.addEventListener('DOMContentLoaded', function () {
     const constants = window.STOCK_TICKER_CONSTANTS;
     const canvas = document.getElementById('stockChart');
     if (!canvas) {
-        return;
-    }
-
-    if (typeof Chart === 'undefined') {
+        // This page does not contain a chart.
+    } else if (typeof Chart === 'undefined') {
         showChartMessage(canvas, 'The chart library could not load. Check your connection and refresh.');
-        return;
-    }
+    } else {
+        let chartData = null;
+        try {
+            chartData = JSON.parse(canvas.dataset.chart);
+        } catch (error) {
+            showChartMessage(canvas, 'Chart data could not be read. Refresh the page and try again.');
+        }
 
-    let chartData;
-    try {
-        chartData = JSON.parse(canvas.dataset.chart);
-    } catch (error) {
-        showChartMessage(canvas, 'Chart data could not be read. Refresh the page and try again.');
-        return;
+        if (chartData !== null) {
+            if (!Array.isArray(chartData.dates) || chartData.dates.length === 0 || !Array.isArray(chartData.prices)) {
+                showChartMessage(canvas, 'No price history is available for this period.');
+            } else {
+                renderStockChart(canvas, chartData, constants);
+            }
+        }
     }
+});
 
-    if (!Array.isArray(chartData.dates) || chartData.dates.length === 0 || !Array.isArray(chartData.prices)) {
-        showChartMessage(canvas, 'No price history is available for this period.');
-        return;
-    }
-
+function renderStockChart(canvas, chartData, constants) {
     const theme = getChartTheme();
     const stroke = Number(chartData.changePercent) < 0 ? theme.decrease : theme.increase;
     const points = chartData.dates.map(function (date, index) {
@@ -110,7 +111,7 @@ document.addEventListener('DOMContentLoaded', function () {
             },
         },
     });
-});
+}
 
 function showChartMessage(canvas, message) {
     const messageElement = document.createElement('p');
