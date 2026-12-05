@@ -8,5 +8,5 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(?:app|docs|\.git)(?:/|$) - [F,L]
+    RewriteRule ^(?:app|\.git)(?:/|$) - [F,L]
 </IfModule>

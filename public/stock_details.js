@@ -1,29 +1,30 @@
-/** Render the selected period and derive chart colors from the shared CSS theme. */
+/** Load chart data after page content and the Chart.js library are available. */
 document.addEventListener('DOMContentLoaded', function () {
     const constants = window.STOCK_TICKER_CONSTANTS;
     const canvas = document.getElementById('stockChart');
-    if (!canvas) {
-        // This page does not contain a chart.
-    } else if (typeof Chart === 'undefined') {
-        showChartMessage(canvas, 'The chart library could not load. Check your connection and refresh.');
-    } else {
-        let chartData = null;
-        try {
-            chartData = JSON.parse(canvas.dataset.chart);
-        } catch (error) {
-            showChartMessage(canvas, 'Chart data could not be read. Refresh the page and try again.');
-        }
+    if (canvas) {
+        if (typeof Chart === 'undefined') {
+            showChartMessage(canvas, 'The chart library could not load. Check your connection and refresh.');
+        } else {
+            let chartData = null;
+            try {
+                chartData = JSON.parse(canvas.dataset.chart);
+            } catch (error) {
+                showChartMessage(canvas, 'Chart data could not be read. Refresh the page and try again.');
+            }
 
-        if (chartData !== null) {
-            if (!Array.isArray(chartData.dates) || chartData.dates.length === 0 || !Array.isArray(chartData.prices)) {
-                showChartMessage(canvas, 'No price history is available for this period.');
-            } else {
-                renderStockChart(canvas, chartData, constants);
+            if (chartData !== null) {
+                if (!Array.isArray(chartData.dates) || chartData.dates.length === 0 || !Array.isArray(chartData.prices)) {
+                    showChartMessage(canvas, 'No price history is available for this period.');
+                } else {
+                    renderStockChart(canvas, chartData, constants);
+                }
             }
         }
     }
 });
 
+/** Build the price chart and its tooltip and axis callbacks. */
 function renderStockChart(canvas, chartData, constants) {
     const theme = getChartTheme();
     const stroke = Number(chartData.changePercent) < 0 ? theme.decrease : theme.increase;
@@ -113,6 +114,7 @@ function renderStockChart(canvas, chartData, constants) {
     });
 }
 
+/** Replace an unavailable chart with a readable status message. */
 function showChartMessage(canvas, message) {
     const messageElement = document.createElement('p');
     messageElement.className = 'chart-message';
@@ -120,6 +122,7 @@ function showChartMessage(canvas, message) {
     canvas.parentElement.replaceChildren(messageElement);
 }
 
+/** Format a price value or return the shared unavailable label. */
 function formatPrice(value) {
     if (value === null || value === undefined || value === '') {
         return 'Unavailable';
@@ -131,6 +134,7 @@ function formatPrice(value) {
         : 'Unavailable';
 }
 
+/** Format a volume count or return the shared unavailable label. */
 function formatVolume(value) {
     const number = Number(value);
     return value === null || !Number.isFinite(number)
@@ -168,6 +172,7 @@ function formatDateLabel(value, period, intradayPeriod) {
     return value;
 }
 
+/** Read chart colors from the page's CSS theme variables. */
 function getChartTheme() {
     const styles = getComputedStyle(document.documentElement);
     return {
@@ -179,6 +184,7 @@ function getChartTheme() {
     };
 }
 
+/** Convert a short or full hex color into an rgba color string. */
 function colorWithOpacity(color, opacity) {
     const formatting = window.STOCK_TICKER_CONSTANTS.formatting;
     let value = color.replace('#', '');

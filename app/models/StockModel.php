@@ -128,11 +128,7 @@ class StockModel
         // Alpha Vantage returns explanatory messages instead of a time series
         // when a request is throttled, rejected, or not available to the key.
         if (!isset($data[$timeSeriesKey])) {
-            foreach (['Error Message', 'Information', 'Note'] as $messageKey) {
-                if (!empty($data[$messageKey])) {
-                    throw new Exception('Alpha Vantage: ' . $data[$messageKey]);
-                }
-            }
+            $this->throwProviderMessage($data);
             throw new Exception(
                 "Time series data unavailable for '{$timeFrame}'. "
                 . 'Alpha Vantage did not include a time series in its response.'
@@ -284,7 +280,7 @@ class StockModel
         ];
     }
 
-    /** Cache successful provider responses in the current PHP session. */
+    /** Return a valid cached response or fetch, validate, and cache a new one. */
     private function cachedApiRequest(string $url, string $cacheKey, int $ttl): array
     {
         if (!isset($_SESSION['stock_api_cache']) || !is_array($_SESSION['stock_api_cache'])) {
@@ -305,11 +301,7 @@ class StockModel
         if (!is_array($data)) {
             throw new Exception('Alpha Vantage returned an invalid response. Please try again later.');
         }
-        foreach (['Error Message', 'Information', 'Note'] as $messageKey) {
-            if (!empty($data[$messageKey])) {
-                throw new Exception('Alpha Vantage: ' . $data[$messageKey]);
-            }
-        }
+        $this->throwProviderMessage($data);
 
         if (count($_SESSION['stock_api_cache']) >= APP_API_CACHE_MAX_ENTRIES) {
             array_shift($_SESSION['stock_api_cache']);
@@ -319,6 +311,16 @@ class StockModel
             'data' => $data,
         ];
         return $data;
+    }
+
+    /** Convert Alpha Vantage error, quota, and access messages into exceptions. */
+    private function throwProviderMessage(array $data): void
+    {
+        foreach (['Error Message', 'Information', 'Note'] as $messageKey) {
+            if (!empty($data[$messageKey])) {
+                throw new Exception('Alpha Vantage: ' . $data[$messageKey]);
+            }
+        }
     }
 
     /**
@@ -364,6 +366,7 @@ class StockModel
         return $params;
     }
 
+    /** Map an internal period key to the label displayed to users. */
     private function getRangeLabel(string $timeFrame): string
     {
         $labels = [
@@ -422,7 +425,6 @@ class StockModel
                 $startDate = $latestDate->modify('-5 years');
                 break;
             case 'ALL':
-                return array_reverse($allDates);
             default:
                 return array_reverse($allDates);
         }
@@ -439,7 +441,7 @@ class StockModel
         return array_reverse($dates);
     }
 
-    /** Calculate statistics that match the selected period and source cadence. */
+    /** Calculate selected-period price, range, and volume statistics. */
     private function computeDetailedStats(array $timeSeries, array $allDates, array $dates, string $volumeKey): array
     {
         if (empty($dates)) {

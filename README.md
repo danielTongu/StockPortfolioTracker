@@ -1,7 +1,7 @@
 # Stock Portfolio Tracker
 
 **Document identifier:** SPT-UG-001
-**Version:** 1.2
+**Version:** 1.3
 **Document status:** Project guide
 **Intended audience:** End users, local developers, and maintainers
 **Last updated:** 2026-12-05
@@ -208,7 +208,7 @@ A non-empty server environment value takes precedence. If it is absent or empty,
 
 ## 8. Security and limitations
 
-The API key is used by PHP and is not sent to browser scripts. Add and remove forms use session-bound CSRF tokens. Request values are validated, and provider or user text is escaped at the HTML output boundary. Apache rules restrict direct access to application code, documentation, and local environment files.
+The API key is used by PHP and is not sent to browser scripts. Add and remove forms use session-bound CSRF tokens. Request values are validated, and provider or user text is escaped at the HTML output boundary. Apache rules restrict direct access to application code and local environment files.
 
 For production, configure the web document root to the project's `public/` directory, enable HTTPS, and keep `.env` outside served backups and archives. Watchlist state is not persisted in a database. Market data availability and request limits are controlled by Alpha Vantage. The application does not provide investment advice.
 
@@ -226,16 +226,19 @@ For production, configure the web document root to the project's `public/` direc
 | `app/views/pages/` | Watchlist, add form, details, and error pages. |
 | `app/views/partials/` | Shared head, header, and footer templates. |
 | `app/config/` | Application configuration and PHP constants. |
-| `public/assets/scripts/constants.js` | Shared browser-side chart and formatting constants. |
-| `public/assets/scripts/` | Browser interactions and chart rendering. |
-| `public/assets/styles/main.css` | Theme tokens and page layouts. |
+| `public/add_stock.js` | Add and replace dialog dismissal behavior. |
+| `public/constants.js` | Shared chart sizing and formatting constants. |
+| `public/stock_details.js` | Chart setup, tooltip formatting, and date/price labels. |
+| `public/stocks_grid.js` | Watchlist card click and keyboard navigation. |
+| `public/main.css` | Theme tokens and page layouts. |
+| `public/favicon.svg` | Browser tab icon. |
 
 The project root also contains `.env.example` for local configuration and `.htaccess` for the MAMP-friendly redirect into `public/`.
 
 ### 9.2 Maintenance conventions
 
-- Preserve the existing palette in the `:root` CSS variables in `public/assets/styles/main.css` and reuse those variables.
-- Keep JavaScript numeric settings and shared browser labels in `public/assets/scripts/constants.js`.
+- Preserve the existing palette in the `:root` CSS variables in `public/main.css` and reuse those variables.
+- Keep JavaScript numeric settings and shared browser labels in `public/constants.js`.
 - Keep period order and provider-specific period mapping in `StockModel`.
 - Use `const` by default and `let` for reassigned values. Do not use `var`.
 - Use CSS Grid or normal document flow for layout; do not introduce Flexbox.
@@ -249,7 +252,7 @@ Run these checks after changing application code:
 
 ```sh
 find app public -name '*.php' -exec php -l {} \;
-for file in public/assets/scripts/*.js; do node --check "$file"; done
+for file in public/*.js; do node --check "$file"; done
 git diff --check
 ```
 

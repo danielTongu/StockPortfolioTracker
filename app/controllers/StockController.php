@@ -8,6 +8,7 @@ final class StockController
 {
     private StockModel $model;
 
+    /** Prepare the session watchlist and retain the provider model. */
     public function __construct(StockModel $model)
     {
         $this->model = $model;
@@ -21,6 +22,7 @@ final class StockController
         );
     }
 
+    /** Render the current session watchlist. */
     public function index(): void
     {
         $slots = [];
@@ -47,7 +49,7 @@ final class StockController
             $this->renderError('Invalid stock symbol', 'Enter a valid stock symbol.', 400);
         } else {
             $symbol = strtoupper(trim($symbol));
-            if (strlen($symbol) > APP_SYMBOL_MAX_LENGTH || !preg_match('/\A[A-Z0-9.^=-]+\z/', $symbol)) {
+            if (!$this->isValidSymbol($symbol)) {
                 $this->renderError('Invalid stock symbol', 'Enter a valid stock symbol.', 400);
             } elseif (!in_array($timeFrame, $this->model->getTimeFrameOrder(), true)) {
                 $this->renderError('Invalid chart period', 'Choose one of the available chart periods.', 400);
@@ -117,8 +119,7 @@ final class StockController
                 $symbol = isset($data['symbol']) && is_string($data['symbol'])
                     ? strtoupper(trim($data['symbol']))
                     : '';
-                if (strlen($symbol) > APP_SYMBOL_MAX_LENGTH
-                    || !preg_match('/\A[A-Z0-9.^=-]+\z/', $symbol)) {
+                if (!$this->isValidSymbol($symbol)) {
                     $this->renderError(
                         'Invalid stock symbol',
                         'Enter a symbol using letters, numbers, periods, hyphens, or carets.',
@@ -164,11 +165,13 @@ final class StockController
         }
     }
 
+    /** Render the standard not-found page. */
     public function notFound(): void
     {
         $this->renderError('Page not found', 'The requested page could not be found.', 404);
     }
 
+    /** Serialize chart labels and tooltip statistics for safe embedding in HTML. */
     private function prepareChartData(array $stockData, string $timeFrame, string $intradayTimeFrame): string
     {
         $dates = [];
@@ -203,6 +206,7 @@ final class StockController
         ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
     }
 
+    /** Format a numeric range, or show the standard fallback for incomplete data. */
     private function formatPriceRange(?float $low, ?float $high): string
     {
         return $low !== null && $high !== null
@@ -210,9 +214,17 @@ final class StockController
             : 'Unavailable';
     }
 
+    /** Check that a request refers to one of the configured watchlist slots. */
     private function isValidSlot(?int $slot): bool
     {
         return $slot !== null && $slot >= 0 && $slot < APP_STOCK_SLOT_COUNT;
+    }
+
+    /** Apply the same ticker syntax rules to view and form requests. */
+    private function isValidSymbol(string $symbol): bool
+    {
+        return strlen($symbol) <= APP_SYMBOL_MAX_LENGTH
+            && preg_match('/\A[A-Z0-9.^=-]+\z/', $symbol) === 1;
     }
 
     /** Validate untrusted form input against the current session token. */
@@ -223,6 +235,7 @@ final class StockController
             && hash_equals($_SESSION['csrf_token'], $token);
     }
 
+    /** Set the HTTP error status and render the shared error page. */
     private function renderError(string $pageTitle, string $error, int $status): void
     {
         http_response_code($status);

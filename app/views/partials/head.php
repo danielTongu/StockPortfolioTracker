@@ -2,6 +2,6 @@
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title><?php echo e($pageTitle ?? 'Stock Ticker'); ?></title>
-    <link href="assets/styles/main.css?v=<?php echo (int) filemtime(APP_ROOT . '/public/assets/styles/main.css'); ?>" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="assets/styles/favicon.svg">
+    <link href="main.css?v=<?php echo (int) filemtime(APP_ROOT . '/public/main.css'); ?>" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
 </head>

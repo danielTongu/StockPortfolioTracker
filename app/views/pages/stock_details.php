@@ -109,7 +109,7 @@
         </main>
         <?php include APP_ROOT . '/app/views/partials/footer.php'; ?>
         <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-        <script src="assets/scripts/constants.js?v=<?php echo (int) filemtime(APP_ROOT . '/public/assets/scripts/constants.js'); ?>"></script>
-        <script src="assets/scripts/stock_details.js?v=<?php echo filemtime(APP_ROOT . '/public/assets/scripts/stock_details.js'); ?>"></script>
+        <script src="constants.js?v=<?php echo (int) filemtime(APP_ROOT . '/public/constants.js'); ?>"></script>
+        <script src="stock_details.js?v=<?php echo filemtime(APP_ROOT . '/public/stock_details.js'); ?>"></script>
     </body>
 </html>

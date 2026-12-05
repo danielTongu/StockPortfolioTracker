@@ -1,7 +1,9 @@
+/** Enable delegated click and keyboard navigation for watchlist cards. */
 document.addEventListener('DOMContentLoaded', function () {
     const grid = document.getElementById('stocks-grid');
     if (grid) {
         // Delegate events so card actions keep working without per-card listeners.
+        /** Navigate to the add form for an empty slot. */
         function openSlot(slot) {
             window.location.href = 'index.php?action=add&slot=' + encodeURIComponent(slot.dataset.slotId);
         }

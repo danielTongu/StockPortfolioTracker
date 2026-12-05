@@ -30,6 +30,6 @@
             </dialog>
         </main>
         <?php include APP_ROOT . '/app/views/partials/footer.php'; ?>
-        <script src="assets/scripts/add_stock.js?v=<?php echo filemtime(APP_ROOT . '/public/assets/scripts/add_stock.js'); ?>"></script>
+        <script src="add_stock.js?v=<?php echo filemtime(APP_ROOT . '/public/add_stock.js'); ?>"></script>
     </body>
 </html>

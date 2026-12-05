@@ -34,6 +34,6 @@
             </ul>
         </main>
         <?php include APP_ROOT . '/app/views/partials/footer.php'; ?>
-        <script src="assets/scripts/stocks_grid.js?v=<?php echo filemtime(APP_ROOT . '/public/assets/scripts/stocks_grid.js'); ?>"></script>
+        <script src="stocks_grid.js?v=<?php echo filemtime(APP_ROOT . '/public/stocks_grid.js'); ?>"></script>
     </body>
 </html>
