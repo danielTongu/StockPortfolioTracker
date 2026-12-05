@@ -230,6 +230,8 @@ For production, configure the web document root to the project's `public/` direc
 | `public/assets/scripts/` | Browser interactions and chart rendering. |
 | `public/assets/styles/main.css` | Theme tokens and page layouts. |
 
+The project root also contains `.env.example` for local configuration and `.htaccess` for the MAMP-friendly redirect into `public/`.
+
 ### 9.2 Maintenance conventions
 
 - Preserve the existing palette in the `:root` CSS variables in `public/assets/styles/main.css` and reuse those variables.
@@ -270,24 +272,3 @@ The repository does not currently define an automated test suite. These commands
 1. IEEE, *IEEE Standard for Software User Documentation*, IEEE Std 1063-2001. [IEEE Xplore record](https://ieeexplore.ieee.org/document/974401).
 2. Alpha Vantage, *API Documentation*. [https://www.alphavantage.co/documentation/](https://www.alphavantage.co/documentation/).
 3. Chart.js, *Documentation*. [https://www.chartjs.org/docs/](https://www.chartjs.org/docs/).
-
-## Run with MAMP
-
-1. Place this repository at `/Applications/MAMP/htdocs/stock_ticker` (or your configured MAMP document root).
-2. Copy `.env.example` to `.env` and add your Alpha Vantage API key, or set `ALPHA_VANTAGE_API_KEY` in the PHP server environment.
-3. Start Apache in MAMP and open `http://localhost:8888/stock_ticker/` (adjust the port if your MAMP settings differ). The project root forwards to `public/`.
-
-Environment variables take precedence over `.env`. Intraday data is a premium Alpha Vantage feature and stays disabled unless `ALPHA_VANTAGE_ENABLE_INTRADAY=true` is explicitly configured.
-
-## Project layout
-
-```text
-app/             MVC controllers, models, views, and configuration
-public/          Web entry point and browser assets
-index.php        MAMP-friendly redirect into the public entry point
-.env             Local credentials (untracked)
-```
-
-## Disclaimer
-
-This project is for educational use and does not provide financial advice. Market data availability and request limits are controlled by Alpha Vantage.
