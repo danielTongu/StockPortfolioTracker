@@ -106,6 +106,34 @@ flowchart LR
     Provider --- History
 ```
 
+**Figure 3. Sequence diagram for adding a stock**
+
+```mermaid
+sequenceDiagram
+    actor User as Watchlist user
+    participant Browser
+    participant Controller as StockController
+    participant Model as StockModel
+    participant Provider as Alpha Vantage
+    participant Session as PHP session
+    User->>Browser: Choose empty slot and submit symbol
+    Browser->>Controller: POST symbol and CSRF token
+    Controller->>Controller: Validate request and token
+    Controller->>Model: Resolve submitted symbol
+    Model->>Provider: Search symbol
+    Provider-->>Model: Matching symbols or provider error
+    Model-->>Controller: Exact match or failure
+    alt Exact symbol match
+        Controller->>Session: Save symbol in selected slot
+        Session-->>Controller: Updated watchlist
+        Controller-->>Browser: Redirect to watchlist
+        Browser-->>User: Show updated watchlist
+    else No exact match or provider error
+        Controller-->>Browser: Return validation/provider error
+        Browser-->>User: Show error and allow retry
+    end
+```
+
 The user can add a symbol in an empty slot, replace a symbol in a filled slot, remove a symbol, or open a stock's details. Adding and replacing require an exact symbol match. Viewing details and changing the chart period load the corresponding price history. Provider errors and unmatched symbols are shown to the user.
 
 ### 3.2 Watchlist behavior
@@ -201,7 +229,6 @@ For production, configure the web document root to the project's `public/` direc
 | `public/assets/scripts/constants.js` | Shared browser-side chart and formatting constants. |
 | `public/assets/scripts/` | Browser interactions and chart rendering. |
 | `public/assets/styles/main.css` | Theme tokens and page layouts. |
-| `docs/` | User and software documentation. |
 
 ### 9.2 Maintenance conventions
 
@@ -256,7 +283,6 @@ Environment variables take precedence over `.env`. Intraday data is a premium Al
 
 ```text
 app/             MVC controllers, models, views, and configuration
-docs/            Setup and architecture documentation
 public/          Web entry point and browser assets
 index.php        MAMP-friendly redirect into the public entry point
 .env             Local credentials (untracked)
