@@ -45,50 +45,45 @@ final class StockController
     {
         if ($symbol === null) {
             $this->renderError('Invalid stock symbol', 'Enter a valid stock symbol.', 400);
-            return;
-        }
+        } else {
+            $symbol = strtoupper(trim($symbol));
+            if (strlen($symbol) > APP_SYMBOL_MAX_LENGTH || !preg_match('/\A[A-Z0-9.^=-]+\z/', $symbol)) {
+                $this->renderError('Invalid stock symbol', 'Enter a valid stock symbol.', 400);
+            } elseif (!in_array($timeFrame, $this->model->getTimeFrameOrder(), true)) {
+                $this->renderError('Invalid chart period', 'Choose one of the available chart periods.', 400);
+            } else {
+                $intradayTimeFrame = $this->model->getIntradayTimeFrame();
+                if ($timeFrame === $intradayTimeFrame && !$this->model->isIntradayEnabled()) {
+                    header('Location: index.php?action=view&symbol=' . rawurlencode($symbol)
+                        . '&timeFrame=' . rawurlencode(APP_DEFAULT_TIME_FRAME) . '&notice=intraday');
+                    exit;
+                }
 
-        $symbol = strtoupper(trim($symbol));
-        if (strlen($symbol) > APP_SYMBOL_MAX_LENGTH || !preg_match('/\A[A-Z0-9.^=-]+\z/', $symbol)) {
-            $this->renderError('Invalid stock symbol', 'Enter a valid stock symbol.', 400);
-            return;
-        }
+                try {
+                    $stockData = $this->model->fetchStockData($symbol, $timeFrame);
+                    $chartData = $this->prepareChartData($stockData, $timeFrame, $intradayTimeFrame);
+                    $changeClass = $stockData['changePercent'] > 0
+                        ? 'positive'
+                        : ($stockData['changePercent'] < 0 ? 'negative' : 'neutral');
+                    $rangeText = $this->formatPriceRange($stockData['periodLow'], $stockData['periodHigh']);
+                    $latestBarRange = $this->formatPriceRange($stockData['latestLow'], $stockData['latestHigh']);
+                    $latestDateLabel = preg_match('/^\d{4}-\d{2}$/', $stockData['latestDate'])
+                        ? date('M Y', strtotime($stockData['latestDate'] . '-01'))
+                        : date('M j, Y', strtotime($stockData['latestDate']));
+                    $previousCloseLabel = $timeFrame === $intradayTimeFrame ? 'Prior bar close' : 'Previous close';
+                    $timeFrameOrder = $this->model->getTimeFrameOrder();
+                    $intradayEnabled = $this->model->isIntradayEnabled();
+                    $pageTitle = $stockData['symbol'] . ' Details';
 
-        if (!in_array($timeFrame, $this->model->getTimeFrameOrder(), true)) {
-            $this->renderError('Invalid chart period', 'Choose one of the available chart periods.', 400);
-            return;
-        }
-
-        $intradayTimeFrame = $this->model->getIntradayTimeFrame();
-        if ($timeFrame === $intradayTimeFrame && !$this->model->isIntradayEnabled()) {
-            header('Location: index.php?action=view&symbol=' . rawurlencode($symbol)
-                . '&timeFrame=' . rawurlencode(APP_DEFAULT_TIME_FRAME) . '&notice=intraday');
-            exit;
-        }
-
-        try {
-            $stockData = $this->model->fetchStockData($symbol, $timeFrame);
-            $chartData = $this->prepareChartData($stockData, $timeFrame, $intradayTimeFrame);
-            $changeClass = $stockData['changePercent'] > 0
-                ? 'positive'
-                : ($stockData['changePercent'] < 0 ? 'negative' : 'neutral');
-            $rangeText = $this->formatPriceRange($stockData['periodLow'], $stockData['periodHigh']);
-            $latestBarRange = $this->formatPriceRange($stockData['latestLow'], $stockData['latestHigh']);
-            $latestDateLabel = preg_match('/^\d{4}-\d{2}$/', $stockData['latestDate'])
-                ? date('M Y', strtotime($stockData['latestDate'] . '-01'))
-                : date('M j, Y', strtotime($stockData['latestDate']));
-            $previousCloseLabel = $timeFrame === $intradayTimeFrame ? 'Prior bar close' : 'Previous close';
-            $timeFrameOrder = $this->model->getTimeFrameOrder();
-            $intradayEnabled = $this->model->isIntradayEnabled();
-            $pageTitle = $stockData['symbol'] . ' Details';
-
-            include APP_ROOT . '/app/views/pages/stock_details.php';
-        } catch (Throwable $exception) {
-            $this->renderError(
-                'Error while viewing ' . $symbol . ' details - ' . $timeFrame,
-                $exception->getMessage(),
-                502
-            );
+                    include APP_ROOT . '/app/views/pages/stock_details.php';
+                } catch (Throwable $exception) {
+                    $this->renderError(
+                        'Error while viewing ' . $symbol . ' details - ' . $timeFrame,
+                        $exception->getMessage(),
+                        502
+                    );
+                }
+            }
         }
     }
 
@@ -97,15 +92,14 @@ final class StockController
     {
         if (!$this->isValidSlot($slot)) {
             $this->renderError('Invalid stock slot', 'Choose a valid watchlist slot.', 400);
-            return;
+        } else {
+            $isReplacing = is_array($_SESSION['stocks'][$slot])
+                && isset($_SESSION['stocks'][$slot]['symbol']);
+            $formTitle = $isReplacing ? 'Replace Stock' : 'Add Stock';
+            $pageTitle = $isReplacing ? 'Replace a Stock' : 'Add a Stock';
+            $csrfToken = $_SESSION['csrf_token'];
+            include APP_ROOT . '/app/views/pages/add_stock.php';
         }
-
-        $isReplacing = is_array($_SESSION['stocks'][$slot])
-            && isset($_SESSION['stocks'][$slot]['symbol']);
-        $formTitle = $isReplacing ? 'Replace Stock' : 'Add Stock';
-        $pageTitle = $isReplacing ? 'Replace a Stock' : 'Add a Stock';
-        $csrfToken = $_SESSION['csrf_token'];
-        include APP_ROOT . '/app/views/pages/add_stock.php';
     }
 
     /** Validate and save a symbol, then redirect to the watchlist. */
@@ -113,43 +107,46 @@ final class StockController
     {
         if (!$this->isValidSlot($slot)) {
             $this->renderError('Invalid stock slot', 'Choose a valid watchlist slot.', 400);
-            return;
-        }
+        } else {
+            $token = isset($data['csrf_token']) && is_string($data['csrf_token'])
+                ? $data['csrf_token']
+                : null;
+            if (!$this->isValidCsrfToken($token)) {
+                $this->renderError('Form expired', 'Return to the watchlist and try again.', 403);
+            } else {
+                $symbol = isset($data['symbol']) && is_string($data['symbol'])
+                    ? strtoupper(trim($data['symbol']))
+                    : '';
+                if (strlen($symbol) > APP_SYMBOL_MAX_LENGTH
+                    || !preg_match('/\A[A-Z0-9.^=-]+\z/', $symbol)) {
+                    $this->renderError(
+                        'Invalid stock symbol',
+                        'Enter a symbol using letters, numbers, periods, hyphens, or carets.',
+                        422
+                    );
+                } else {
+                    $duplicate = false;
+                    foreach ($_SESSION['stocks'] as $index => $stock) {
+                        if (is_array($stock) && isset($stock['symbol'])
+                            && strcasecmp($stock['symbol'], $symbol) === 0 && $index !== $slot) {
+                            $duplicate = true;
+                            break;
+                        }
+                    }
 
-        $token = isset($data['csrf_token']) && is_string($data['csrf_token'])
-            ? $data['csrf_token']
-            : null;
-        if (!$this->isValidCsrfToken($token)) {
-            $this->renderError('Form expired', 'Return to the watchlist and try again.', 403);
-            return;
-        }
-
-        $symbol = isset($data['symbol']) && is_string($data['symbol'])
-            ? strtoupper(trim($data['symbol']))
-            : '';
-        if (strlen($symbol) > APP_SYMBOL_MAX_LENGTH || !preg_match('/\A[A-Z0-9.^=-]+\z/', $symbol)) {
-            $this->renderError(
-                'Invalid stock symbol',
-                'Enter a symbol using letters, numbers, periods, hyphens, or carets.',
-                422
-            );
-            return;
-        }
-
-        foreach ($_SESSION['stocks'] as $index => $stock) {
-            if (is_array($stock) && isset($stock['symbol'])
-                && strcasecmp($stock['symbol'], $symbol) === 0 && $index !== $slot) {
-                $this->renderError('Duplicate stock', 'That symbol is already in another slot.', 409);
-                return;
+                    if ($duplicate) {
+                        $this->renderError('Duplicate stock', 'That symbol is already in another slot.', 409);
+                    } else {
+                        try {
+                            $_SESSION['stocks'][$slot] = $this->model->fetchStockData($symbol, APP_DEFAULT_TIME_FRAME);
+                            header('Location: index.php');
+                            exit;
+                        } catch (Throwable $exception) {
+                            $this->renderError('Error while adding stock', $exception->getMessage(), 502);
+                        }
+                    }
+                }
             }
-        }
-
-        try {
-            $_SESSION['stocks'][$slot] = $this->model->fetchStockData($symbol, APP_DEFAULT_TIME_FRAME);
-            header('Location: index.php');
-            exit;
-        } catch (Throwable $exception) {
-            $this->renderError('Error while adding stock', $exception->getMessage(), 502);
         }
     }
 
@@ -158,17 +155,13 @@ final class StockController
     {
         if (!$this->isValidSlot($slot)) {
             $this->renderError('Invalid stock slot', 'Choose a valid watchlist slot.', 400);
-            return;
-        }
-
-        if (!$this->isValidCsrfToken($token)) {
+        } elseif (!$this->isValidCsrfToken($token)) {
             $this->renderError('Request could not be verified', 'Return to the watchlist and try again.', 403);
-            return;
+        } else {
+            $_SESSION['stocks'][$slot] = null;
+            header('Location: index.php');
+            exit;
         }
-
-        $_SESSION['stocks'][$slot] = null;
-        header('Location: index.php');
-        exit;
     }
 
     public function notFound(): void
