@@ -1,5 +1,3 @@
-/*App.css */
-
 :root {
     --bg-color: #1e1e1e;
     --header-bg: #2a2a2a;
@@ -8,20 +6,19 @@
     --hover-bg-color: #585858;
     --secondary-text-color: #909090;
     --text-color: #e0e0e0;
-    --higlight-button: #9A7D0A;
+    --accent-color: #b39734;
+    --accent-soft: rgba(179, 151, 52, 0.14);
+    --border-color: rgba(224, 224, 224, 0.12);
+    --panel-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
     --increase-color: #4caf50;
     --decrease-color: #f40a06;
-    --constant-color: #006dfb;
+    --constant-color: #6c9bd2;
     --increase-sign: '↑';
     --constant-sign: '→';
     --decrease-sign: '↓';
     --width-limit: 1300px;
-    --card-min-dimension: 200px;
-    --slot-radius: 5px;
-    --footer-height: 3rem;
 }
 
-/* Fade-in animation */
 @keyframes fadeIn {
     from {
         opacity: 0;
@@ -42,306 +39,508 @@ h1 {
 }
 
 body {
-    position: relative;
-    margin: 0;
-    min-height: 100vh; /* Ensure body covers the full viewport height */
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: 100vh;
     background-color: var(--bg-color);
     color: var(--text-color);
-    font-family: Arial, sans-serif;
-    min-width: 0;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 #button-group {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--card-min-dimension), 1fr));
-    grid-gap: 1rem;
-    margin: 1rem 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+    margin-top: 1.5rem;
 }
 
 button {
     cursor: pointer;
-    margin: 0;
-    padding: 1rem;
-    border: none;
-    border-radius: 4px;
+    min-height: 44px;
+    padding: 0.75rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 9px;
     background-color: var(--card-bg-highlight);
     color: var(--text-color);
-    font-size: x-large;
-    font-weight: 150;
-    text-transform: uppercase;
-    transition: background-color 0.3s ease;
+    font: inherit;
+    font-weight: 700;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 button:hover {
-    background-color: var(--higlight-button);
+    border-color: var(--accent-color);
+    background-color: var(--card-bg-highlight);
 }
 
-button[data-button-text]:before {
-    content: attr(data-button-text);
-    display: inline;
-}
-
-button[data-button-text='replace'] {
-    display: block;
-    margin-top: 1rem;
-    width: 100%;
-}
-
-#button-home {
-    float: right;
-    padding: 0 1rem;
-    display: block; /* Hidden in grid view, visible in the details view */
-}
-
-#button-home svg path {
-    fill: var(--text-color);
-}
-
-.button-close {
-    position: absolute;
-    z-index: 1000;
-    top: 1rem;
-    right: 1rem;
-    border-radius: 50%;
-    border: 1px solid var(--header-bg);
-}
-
-.button-close:before,
-.button-close:after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 17px; /*controls the cross width*/
-    height: 1px; /*controls the cross boldness*/
-    background-color: currentColor;
-    transform-origin: center;
-}
-
-.button-close:before {
-    transform: translate(-50%, -50%) rotate(45deg);
-}
-
-.button-close:after {
-    transform: translate(-50%, -50%) rotate(-45deg);
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 3px;
 }
 
 header {
     background-color: var(--header-bg);
+    border-bottom: 1px solid var(--card-bg-highlight);
 }
 
-header h1 {
-    display: inline-block;
+header .site-header-inner {
+    display: grid;
+    justify-items: center;
+    margin: 0 auto;
+    max-width: var(--width-limit);
+    padding: 0.85rem 1rem;
+    width: 100%;
 }
 
-header > div,
+.site-brand {
+    display: grid;
+    grid-template-columns: 1.9rem auto;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.site-brand-mark {
+    color: var(--accent-color);
+}
+
+.site-brand-mark svg {
+    display: block;
+    width: 1.9rem;
+    height: 1.9rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+.site-brand-mark circle {
+    fill: var(--accent-color);
+    stroke: none;
+}
+
+.site-brand-name {
+    display: block;
+    color: var(--text-color);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
 main {
     margin: 0 auto;
     max-width: var(--width-limit);
     width: 100%;
     padding: 1rem;
+    min-height: 0;
 }
 
-main {
-    padding-bottom: calc(20px + var(--footer-height)); /* Padding to prevent overlap with the footer */
-    min-height: calc(100vh - var(--footer-height) - 2rem);
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+    border: 0;
+}
+
+.watchlist-main {
+    padding-top: 1.5rem;
 }
 
 /* Stocks Grid */
 #stocks-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min-dimension)), 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+    gap: 1.1rem;
     list-style: none;
 }
 
 #stocks-grid > li {
     position: relative;
-    padding: 1rem;
     min-width: 0;
-    min-height: var(--card-min-dimension);
-    border-radius: var(--slot-radius);
-    background-color: var(--card-bg);
-    text-align: center;
-    cursor: pointer;
-    transition: transform 0.3s ease;
+    border-radius: 13px;
 }
 
-#stocks-grid > li:hover {
-    transform: scale(1.02);
+#stocks-grid > .filled-slot {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 0.8rem;
+    min-height: 260px;
+    padding: 0.85rem;
+    border: 1px solid var(--card-bg-highlight);
+    background: var(--card-bg);
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#stocks-grid > .filled-slot:hover {
     z-index: 1;
-}
-
-#stocks-grid > li:focus-visible {
-    outline: 3px solid var(--higlight-button);
-    outline-offset: 3px;
-}
-
-#stocks-grid > li[data-symbol]:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent-color);
     background-color: var(--card-bg-highlight);
 }
 
-#stocks-grid > li[data-symbol] {
-    display: grid;
-    grid-template-rows: minmax(140px, 1fr) auto;
-    gap: 1rem;
-    min-height: 270px;
+#stocks-grid > .filled-slot:focus-within,
+#stocks-grid > .empty-slot:focus-visible {
+    outline: 3px solid var(--accent-color);
+    outline-offset: 3px;
 }
 
-#stocks-grid > li[data-symbol] > .stock-card-link {
-    position: relative;
+#stocks-grid .stock-card-link {
     display: block;
     min-width: 0;
-    min-height: 0;
     color: inherit;
     text-decoration: none;
 }
 
-#stocks-grid > li[data-symbol] > .stock-card-link > .stock-card {
-    height: 100%;
+#stocks-grid .stock-card {
     display: grid;
-    align-content: center;
-    padding: 0.75rem;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
+    grid-template-rows: auto auto 1fr;
+    min-height: 155px;
+    padding: 0.35rem 0.4rem;
 }
 
-#stocks-grid > li[data-symbol]:hover > .stock-card-link > .stock-card {
-    border-color: var(--higlight-button);
-    background-color: var(--card-bg);
+#stocks-grid .stock-card-heading {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
 }
 
-#stocks-grid > li[data-symbol] > .replace-stock {
-    position: relative;
-    z-index: 2;
-    margin-top: 0;
-    width: 100%;
+#stocks-grid .stock-symbol {
+    overflow: hidden;
+    color: var(--text-color);
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: 0.025em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-#stocks-grid > li[data-symbol] > .remove-stock {
-    position: relative;
-    top: auto;
-    right: auto;
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 0;
-    background-color: var(--card-bg-highlight);
+#stocks-grid .stock-card-open {
+    color: var(--secondary-text-color);
+    font-size: 1.15rem;
 }
 
-#stocks-grid > li[data-symbol] > .remove-stock-form {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
+#stocks-grid .stock-card .stock-name {
+    margin: 0.3rem 0 1.1rem;
+    color: var(--secondary-text-color);
+    font-size: 0.9rem;
+    text-align: left;
+}
+
+#stocks-grid .stock-card-quote {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 0.35rem 0.5rem;
+}
+
+#stocks-grid .stock-price-label {
+    grid-column: 1 / -1;
+    color: var(--secondary-text-color);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+#stocks-grid .stock-card-quote .current-price {
+    overflow: visible;
+    color: var(--text-color);
+    font-size: 1.55rem;
+    font-weight: 700;
+}
+
+#stocks-grid .stock-card-quote .price-change {
+    display: inline-block;
+    overflow: visible;
+    padding: 0.35rem 0.5rem;
+    border-radius: 7px;
+    background-color: var(--header-bg);
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+#stocks-grid .stock-card-quote .price-change.neutral {
+    color: var(--constant-color);
+}
+
+#stocks-grid .stock-card-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.55rem;
+}
+
+#stocks-grid .stock-card-actions form {
     margin: 0;
 }
 
-#stocks-grid > li[data-symbol] > .remove-stock:hover {
-    background-color: var(--higlight-button);
+#stocks-grid .stock-card-actions button {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.65rem 0.45rem;
+    border: 1px solid var(--card-bg-highlight);
+    border-radius: 8px;
+    background-color: var(--header-bg);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-#stocks-grid > li[data-symbol] > .stock-card-link:focus-visible,
-#stocks-grid > li[data-symbol] > button:focus-visible,
-#stocks-grid > li[data-symbol] > .remove-stock-form > button:focus-visible {
-    outline: 3px solid var(--higlight-button);
+#stocks-grid .stock-card-actions button svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+#stocks-grid .replace-stock:hover {
+    border-color: var(--accent-color);
+    background-color: var(--accent-color);
+    color: var(--bg-color);
+}
+
+#stocks-grid .remove-stock {
+    color: var(--decrease-color);
+}
+
+#stocks-grid .remove-stock:hover {
+    border-color: var(--decrease-color);
+    background-color: var(--decrease-color);
+    color: var(--text-color);
+}
+
+#stocks-grid .stock-card-actions button:focus-visible,
+#stocks-grid .stock-card-link:focus-visible {
+    outline: 3px solid var(--accent-color);
     outline-offset: 3px;
 }
 
-#stocks-grid > li:not([data-symbol]) {
+#stocks-grid > .empty-slot {
     position: relative;
-    margin: 0;
-    overflow: hidden;
-    border: 3px dashed var(--card-bg-highlight);
-    border-radius: var(--slot-radius);
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    min-height: 260px;
+    padding: 1rem;
+    border: 1px dashed var(--card-bg-highlight);
     background-color: transparent;
+    color: var(--secondary-text-color);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
-#stocks-grid > li:not([data-symbol]):before,
-#stocks-grid > li:not([data-symbol]):after {
+#stocks-grid > .empty-slot:before,
+#stocks-grid > .empty-slot:after {
     content: '';
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 50%; /* adjust this to scale the cross*/
-    padding: 2px; /* adjust this for the boldness of the cross */
-    background-color: var(--card-bg-highlight);
-    transform-origin: center;
+    width: 70%;
+    height: 0.8rem;
+    background-color: var(--header-bg);
+    transform: translate(-50%, -50%);
+    transition: transform 0.2s ease;
 }
 
-#stocks-grid > li:not([data-symbol]):before {
+#stocks-grid > .empty-slot:after {
     transform: translate(-50%, -50%) rotate(90deg);
 }
 
-#stocks-grid > li:not([data-symbol]):after {
-    transform: translate(-50%, -50%) rotate(0deg);
-}
-
-#stocks-grid > li:not([data-symbol]) > button,
-#stocks-grid > li:not([data-symbol]) > section {
-    display: none;
-}
-
-#stocks-grid li > section {
-    position: relative;
-    border: 1px solid var(--header-bg);
-    border-radius: var(--slot-radius);
-    list-style: none;
-    /*overflow: hidden;*/
-    /*text-overflow: ellipsis;*/
-}
-
-#stocks-grid > li[data-symbol] > .stock-card-link > section {
-    min-width: 0;
+#stocks-grid > .empty-slot:hover {
+    border-color: var(--accent-color);
+    background-color: var(--card-bg);
+    color: var(--text-color);
 }
 
 #add-stock-dialog {
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0;
     margin: 0;
     width: 100%;
     height: 100%;
-    display: none;
-    background-color: rgba(0, 0, 0, 0.7);
-    z-index: 10;
-    font-size: 1.5rem;
-}
-
-#add-stock-dialog.open {
-    display: block;
-}
-
-#add-stock-dialog > section,
-#add-stock-dialog > form{
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    margin: 1rem 0;
+    max-width: none;
+    max-height: none;
     padding: 1rem;
-    width: 90%;
-    max-width: 600px;
-    border-radius: 8px;
+    border: 0;
+    background-color: rgba(0, 0, 0, 0.72);
+    color: var(--text-color);
+    z-index: 20;
+}
+
+#add-stock-dialog[open] {
+    display: grid;
+    place-items: center;
+}
+
+#add-stock-dialog > form {
+    width: min(100%, 440px);
+    padding: 1.5rem;
+    border: 1px solid var(--card-bg-highlight);
+    border-radius: 16px;
     background-color: var(--header-bg);
     color: var(--text-color);
-    transform: translate(-50%, -50%);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-    animation: fadeIn 0.3s ease-in-out;
+    box-shadow: var(--panel-shadow);
+    animation: fadeIn 0.2s ease-out;
 }
 
-@media (max-width: 500px) {
-    #add-stock-dialog > section,
-    #add-stock-dialog > form{
-        width: 80%;
-    }
+.form-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.form-kicker {
+    margin-bottom: 0.45rem;
+    color: var(--secondary-text-color);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.form-heading h1,
+.error-card h1 {
+    font-size: 1.55rem;
+    line-height: 1.2;
+}
+
+.icon-button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0;
+    border-color: var(--card-bg-highlight);
+    background-color: var(--card-bg);
+}
+
+.icon-button svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+}
+
+#add-stock-dialog label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 700;
 }
 
 #add-stock-dialog #stock-input {
-    margin-top: 1rem;
-    padding: 0.5rem;
+    min-height: 3.1rem;
+    padding: 0.75rem 0.85rem;
     width: 100%;
-    border: none;
-    border-bottom: 2px solid var(--card-bg-highlight);
-    background-color: transparent;
+    border: 1px solid var(--card-bg-highlight);
+    border-radius: 9px;
+    background-color: var(--bg-color);
     color: var(--text-color);
-    font-size: x-large
+    font: inherit;
+    font-size: 1rem;
+}
+
+#add-stock-dialog #stock-input:focus-visible {
+    border-color: var(--accent-color);
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+.form-help {
+    margin-top: 0.5rem;
+    color: var(--secondary-text-color);
+    font-size: 0.82rem;
+}
+
+.primary-button,
+.primary-link {
+    display: inline-grid;
+    place-items: center;
+    min-height: 2.8rem;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--accent-color);
+    border-radius: 9px;
+    background-color: var(--accent-color);
+    color: var(--bg-color);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.primary-button:hover,
+.primary-link:hover {
+    border-color: var(--accent-color);
+    background-color: var(--accent-color);
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+}
+
+.secondary-button {
+    border-color: var(--card-bg-highlight);
+    background-color: var(--card-bg);
+    color: var(--text-color);
+}
+
+.error-main {
+    display: grid;
+    place-items: center;
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+.error-card {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+    width: min(100%, 520px);
+    padding: clamp(1.5rem, 5vw, 2.5rem);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    background: linear-gradient(145deg, var(--header-bg), var(--card-bg));
+    box-shadow: var(--panel-shadow);
+}
+
+.error-mark {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid rgba(244, 10, 6, 0.35);
+    border-radius: 50%;
+    background: rgba(244, 10, 6, 0.12);
+    color: var(--decrease-color);
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.error-card .form-kicker {
+    margin-bottom: 0;
+}
+
+.error-message {
+    margin-bottom: 0.75rem;
+    color: var(--secondary-text-color);
+    line-height: 1.6;
 }
 
 /* Stock Details */
@@ -399,10 +598,9 @@ main {
 
 /* Stock details refresh */
 .details-page {
-    min-width: 0;
     --details-surface: var(--card-bg);
     --details-surface-raised: var(--header-bg);
-    --details-border: rgba(224, 224, 224, 0.12);
+    --details-border: var(--border-color);
     --details-muted: var(--secondary-text-color);
     --details-accent: var(--increase-color);
 }
@@ -416,6 +614,24 @@ main {
     padding: 0;
     overflow: hidden;
     background: transparent;
+}
+
+.back-to-watchlist {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.85rem;
+    color: var(--secondary-text-color);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.back-to-watchlist:hover,
+.back-to-watchlist:focus-visible {
+    color: var(--accent-color);
 }
 
 .details-heading {
@@ -439,7 +655,7 @@ main {
     text-transform: uppercase;
 }
 
-.details-heading h2 {
+.details-heading h1 {
     font-size: clamp(2rem, 5vw, 3rem);
     line-height: 1.05;
 }
@@ -486,9 +702,9 @@ main {
 .details-notice {
     margin: 0 0 1rem;
     padding: 0.85rem 1rem;
-    border: 1px solid rgba(154, 125, 10, 0.5);
+    border: 1px solid rgba(179, 151, 52, 0.5);
     border-radius: 10px;
-    background: rgba(154, 125, 10, 0.12);
+    background: var(--accent-soft);
     color: var(--text-color);
 }
 
@@ -519,7 +735,7 @@ main {
 
 .period-option:hover,
 .period-option.active {
-    border-color: var(--higlight-button);
+    border-color: var(--accent-color);
     background: var(--card-bg-highlight);
     color: var(--text-color);
 }
@@ -547,7 +763,7 @@ main {
     margin-top: 1.2rem;
     padding: 1.25rem 1.4rem;
     border: 1px solid var(--details-border);
-    border-radius: 16px;
+    border-radius: 14px;
     background: var(--details-surface);
 }
 
@@ -632,29 +848,25 @@ main {
 }
 
 @media (max-width: 700px) {
-    .details-page main { padding: 1rem 0.75rem 5rem; }
+    .details-page main { padding: 1rem 0.75rem 2rem; }
     .details-heading { grid-template-columns: 1fr; align-items: start; gap: 1.2rem; padding: 1.2rem; }
     .price-summary { text-align: left; }
     .chart-panel, .stats-section { padding: 1rem; }
     .chart-panel-heading { grid-template-columns: 1fr; align-items: start; gap: 0.65rem; }
     .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .error-main { padding-top: 1rem; padding-bottom: 1rem; }
 }
 
 @media (max-width: 420px) {
+    .site-brand-name { font-size: 0.98rem; }
     .stats-grid { grid-template-columns: 1fr; }
 }
 
-.details-page footer { position: static; }
-
-/* Footer stays at the bottom of the page */
 footer {
-    position: absolute;
-    bottom: 0;
-    margin: 0;
-    padding: 1rem;
+    padding: 0.9rem 1rem;
     width: 100%;
-    height: var(--footer-height);
-    font-size: x-small;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.75rem;
     text-align: center;
     background-color: var(--header-bg);
     color: var(--secondary-text-color);

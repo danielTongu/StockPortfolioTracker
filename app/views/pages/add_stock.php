@@ -1,13 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
     <?php include APP_ROOT . '/app/views/partials/head.php'; ?>
-    <body>
+    <body class="add-stock-page">
         <?php include APP_ROOT . '/app/views/partials/header.php'; ?>
-        <main>
-            <dialog id="add-stock-dialog" class="open">
+        <main class="form-main">
+            <dialog id="add-stock-dialog" class="add-stock-dialog" open aria-labelledby="add-stock-title">
                 <form action="index.php?action=add&amp;slot=<?php echo (int) $slot; ?>" method="post">
-                    <button class="button-close close-dialog" type="button" aria-label="Close form"></button>
-                    <p><?php echo e($formTitle); ?></p>
+                    <div class="form-heading">
+                        <div>
+                            <p class="form-kicker">Watchlist · Slot <?php echo (int) $slot + 1; ?></p>
+                            <h1 id="add-stock-title"><?php echo e($formTitle); ?></h1>
+                        </div>
+                        <button class="icon-button close-dialog" type="button" aria-label="Close form">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                        </button>
+                    </div>
 
                     <label for="stock-input">Stock symbol</label>
                     <input
@@ -19,12 +26,13 @@
                         autocomplete="off"
                         required
                     >
+                    <p class="form-help">Enter the exact ticker symbol you want to follow.</p>
 
                     <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
 
                     <div id="button-group">
-                        <button type="submit" data-button-text="ok"></button>
-                        <button type="button" class="cancel-dialog" data-button-text="cancel"></button>
+                        <button class="primary-button" type="submit">Save stock</button>
+                        <button class="secondary-button cancel-dialog" type="button">Cancel</button>
                     </div>
                 </form>
             </dialog>

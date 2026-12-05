@@ -3,12 +3,13 @@
     <?php include APP_ROOT . '/app/views/partials/head.php'; ?>
     <body class="details-page">
         <?php include APP_ROOT . '/app/views/partials/header.php'; ?>
-        <main>
+        <main class="details-main">
             <div id="stock-details">
+                <a class="back-to-watchlist" href="index.php"><span aria-hidden="true">←</span> Back to watchlist</a>
                 <div class="details-heading">
                     <div class="details-heading-copy">
                         <p class="eyebrow">Stock overview</p>
-                        <h2 id="details-heading"><?php echo e($stockData['symbol']); ?></h2>
+                        <h1 id="details-heading"><?php echo e($stockData['symbol']); ?></h1>
                         <p class="stock-name"><?php echo e($stockData['name']); ?></p>
                     </div>
                     <div class="price-summary">
